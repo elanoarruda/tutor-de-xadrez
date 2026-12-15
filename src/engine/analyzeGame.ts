@@ -1,9 +1,9 @@
-import { Chess } from 'chess.js';
 import type { StockfishEngine } from './engine';
 import type { PositionAnalysis } from './types';
 import { positionKey } from './pv';
 import { REVIEW_DEPTH, REVIEW_MULTIPV, REVIEW_THREAT_DEPTH } from '../store/analysisStore';
 import { nullMoveFen } from '../coach/threats';
+import { positionFacts } from '../coach/positionFacts';
 import { reviewMoves, type AnalysisLookup } from '../coach/review';
 import { isMistake, isSerious } from '../coach/classify';
 import type { PlyRecord } from '../lib/game';
@@ -31,7 +31,7 @@ export async function analyzeGame({ engine, startFen, moves, lookup, put, onProg
   const todo = new Map<string, string>();
   for (const f of [startFen, ...moves.map((m) => m.fenAfter)]) {
     const k = positionKey(f);
-    if (!todo.has(k) && !new Chess(f).isGameOver()) todo.set(k, f);
+    if (!todo.has(k) && !positionFacts(f).gameOver) todo.set(k, f);
   }
   const fens = [...todo.values()];
   const depthOf = (f: string) => lookup(f)?.depth ?? 0;

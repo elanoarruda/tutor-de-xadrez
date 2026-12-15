@@ -101,7 +101,20 @@ function punishingTactic(fen: string, pv: string[], maxPly = 4): string | null {
   return null;
 }
 
+const memo = new WeakMap<MoveReview, Map<string, { history?: PlyRecord[]; result: MistakeExplanation }>>();
+
+/** Explicação de um lance ruim. Guarda o último resultado: a tela pede a mesma explicação muitas vezes. */
 export function explainMistake(r: MoveReview, history?: PlyRecord[], opts: { hideReply?: boolean } = {}): MistakeExplanation {
+  const key = `${r.cls}:${!!opts.hideReply}`;
+  const hit = memo.get(r)?.get(key);
+  if (hit && hit.history === history) return hit.result;
+  const result = explain(r, history, opts);
+  if (!memo.has(r)) memo.set(r, new Map());
+  memo.get(r)!.set(key, { history, result });
+  return result;
+}
+
+function explain(r: MoveReview, history?: PlyRecord[], opts: { hideReply?: boolean } = {}): MistakeExplanation {
   const mover = r.move.color;
   const opp = mover === 'w' ? 'b' : 'w';
   const played = `${r.move.moveNumber}${mover === 'w' ? '.' : '...'} ${sanPt(r.move.san)}`;

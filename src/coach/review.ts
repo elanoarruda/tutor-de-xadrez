@@ -1,10 +1,10 @@
-import { Chess } from 'chess.js';
 import type { PlyRecord } from '../lib/game';
 import type { PositionAnalysis, Score } from '../engine/types';
 import { scoreToWinPercent } from '../engine/winChance';
 import { classifyMove, winLoss, type MoveClass } from './classify';
 import { nullMoveFen, threatFrom, type Threat } from './threats';
 import { explainMistake } from './explainMistake';
+import { positionFacts } from './positionFacts';
 
 export type AnalysisLookup = (fen: string) => PositionAnalysis | null;
 
@@ -18,12 +18,12 @@ export interface PositionEval {
 
 /** Avaliação de uma posição: usa o motor, ou o resultado se a partida acabou. */
 export function evalPosition(fen: string, lookup: AnalysisLookup): PositionEval | null {
-  const c = new Chess(fen);
-  if (c.isCheckmate()) {
-    const whiteWins = c.turn() === 'b';
+  const facts = positionFacts(fen);
+  if (facts.checkmate) {
+    const whiteWins = fen.split(' ')[1] === 'b';
     return { win: whiteWins ? 100 : 0, score: { type: 'mate', value: whiteWins ? 0 : -0 }, terminal: true };
   }
-  if (c.isDraw() || c.isStalemate()) return { win: 50, score: { type: 'cp', value: 0 }, terminal: true };
+  if (facts.draw) return { win: 50, score: { type: 'cp', value: 0 }, terminal: true };
   const a = lookup(fen);
   const best = a?.lines[0];
   if (!best) return null;
@@ -47,8 +47,14 @@ export interface MoveReview {
   threat?: Threat | null;
 }
 
+/** Tudo de que a revisão de um lance depende. Se nada disso mudou, o resultado é o mesmo. */
+type ReviewDeps = readonly unknown[];
+/** Última revisão de cada lance (separada por "é de livro?", porque há quem revise sem a base de aberturas). */
+const memo = new WeakMap<PlyRecord, Map<boolean, { deps: ReviewDeps; review: MoveReview }>>();
+
 /**
  * Revisa os lances que já têm avaliação antes e depois.
+ * Só recalcula os lances cujas análises mudaram; os outros voltam como o mesmo objeto.
  * Retorna um array alinhado com `moves` (null onde ainda falta análise).
  */
 export function reviewMoves(
@@ -65,9 +71,15 @@ export function reviewMoves(
     const inBook = isBook(move.fenAfter, i);
     if (!eb || !ea) return null;
     const before = lookup(move.fenBefore);
+    const nf = nullMoveFen(move.fenBefore);
+    const nullAnalysis = nf ? lookup(nf) : null;
+    const prev = i > 0 ? moves[i - 1] : null;
+    const deps: ReviewDeps = [i, prev, prev && lookup(prev.fenBefore), before, lookup(move.fenAfter), nullAnalysis];
+    const slot = memo.get(move)?.get(inBook);
+    if (slot && slot.deps.every((d, k) => d === deps[k])) return slot.review;
     const after = ea.terminal ? null : lookup(move.fenAfter);
     const bestUci = before?.lines[0]?.pv[0];
-    const onlyMove = new Chess(move.fenBefore).moves().length === 1;
+    const onlyMove = positionFacts(move.fenBefore).legalMoves === 1;
     const cls = classifyMove({
       winBefore: eb.win,
       winAfter: ea.win,
@@ -77,8 +89,7 @@ export function reviewMoves(
       isBook: inBook,
       onlyMove,
     });
-    const nf = nullMoveFen(move.fenBefore);
-    const threat = nf ? threatFrom(move.fenBefore, before, lookup(nf)) : null;
+    const threat = nf ? threatFrom(move.fenBefore, before, nullAnalysis) : null;
     const review: MoveReview = {
       threat,
       ply: i + 1,
@@ -104,6 +115,8 @@ export function reviewMoves(
       if ((opponentLoss >= 10 && backToBaseline) || explainMistake(review, moves.slice(0, i + 1)).theme === 'chance-perdida')
         review.cls = 'chance-perdida';
     }
+    if (!memo.has(move)) memo.set(move, new Map());
+    memo.get(move)!.set(inBook, { deps, review });
     return review;
   });
 }

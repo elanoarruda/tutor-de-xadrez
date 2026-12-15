@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import Board from './components/Board';
 import NavControls from './components/NavControls';
 import AnalysisPanel from './components/AnalysisPanel';
@@ -43,6 +43,12 @@ import { InstallBanner, InstallSteps } from './components/InstallApp';
 import { useAnalysisHidden } from './store/training';
 import { useHint } from './coach/useHint';
 import type { Square } from 'chess.js';
+
+/** Mantém o mesmo objeto enquanto o conteúdo for igual. */
+function useStable<T>(value: T): T {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return useMemo(() => value, [JSON.stringify(value)]);
+}
 
 export default function App() {
   const theme = useUi((s) => s.theme);
@@ -137,6 +143,9 @@ export default function App() {
           ? { boxShadow: 'inset 0 0 0 4px rgba(245,158,11,0.95)', background: 'rgba(251,191,36,0.35)' }
           : { boxShadow: 'inset 0 0 0 3px rgba(239,68,68,0.8)' };
     });
+  // O tabuleiro só é redesenhado quando as setas ou os destaques mudam de verdade
+  const stableArrows = useStable(arrows);
+  const stableHighlights = useStable(highlights);
   const turn = fen.split(' ')[1] as 'w' | 'b';
   const top: 'w' | 'b' = orientation === 'white' ? 'b' : 'w';
   const bottom: 'w' | 'b' = top === 'w' ? 'b' : 'w';
@@ -225,7 +234,7 @@ export default function App() {
           <div className="mx-auto -my-1.5 flex w-full gap-1.5 px-1 md:max-w-[min(100%,calc(100vh-12rem))] md:px-0">
             <EvalBar score={status ? null : (best?.score ?? null)} orientation={orientation} hidden={hidden} />
             <div className="min-w-0 flex-1">
-              <Board arrows={arrows} highlights={highlights} />
+              <Board arrows={stableArrows} highlights={stableHighlights} />
             </div>
           </div>
           <div className="mx-auto w-full px-3 md:max-w-[min(100%,calc(100vh-12rem))] md:px-0">

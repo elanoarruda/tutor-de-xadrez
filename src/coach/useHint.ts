@@ -1,28 +1,36 @@
-import { useMemo } from 'react';
 import { selectFen, useGame } from '../store/gameStore';
 import { QUICK_DEPTH, selectAnalysisFor, selectHintLevel, useAnalysis } from '../store/analysisStore';
 import { buildHint, type Hint } from './hints';
-import { Chess } from 'chess.js';
+import { positionFacts } from './positionFacts';
 import { useThreat } from './useThreat';
 
-/** Dica da posição exibida (null enquanto o motor não tem resultado suficiente). */
+/** Última dica montada, compartilhada entre o tabuleiro (seta e destaques) e o botão de dica (texto). */
+let last: { key: string; hint: Hint } | null = null;
+
+/**
+ * Dica da posição exibida (null enquanto o motor não tem resultado suficiente).
+ * Só é montada quando vai aparecer (dica pedida ou seta ligada): o cálculo é caro e pesaria em cada lance.
+ */
 export function useHint(): { hint: Hint | null; level: number; ready: boolean; over: boolean } {
   const fen = useGame(selectFen);
-  const moves = useGame((s) => s.moves);
-  const cursor = useGame((s) => s.cursor);
+  const gameId = useGame((s) => s.gameId);
   const analysis = useAnalysis(selectAnalysisFor(fen));
   const level = useAnalysis(selectHintLevel(fen));
+  const wanted = useAnalysis((s) => s.showBest) || level > 0;
   const best = analysis?.lines[0];
   const ready = !!best && (analysis!.depth >= QUICK_DEPTH || analysis!.done);
-  const over = useMemo(() => new Chess(fen).isGameOver(), [fen]);
-  const { threat } = useThreat(fen);
-  // Congelamos a dica na primeira linha "pronta" para o texto não mudar a cada profundidade
-  const bestKey = ready ? best!.pv[0] : '';
-  const threatKey = threat?.uci ?? '';
-  const hint = useMemo(
-    () => (ready && best ? buildHint(fen, best, moves.slice(0, cursor), threat) : null),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [fen, bestKey, ready, threatKey],
-  );
+  const over = positionFacts(fen).gameOver;
+  const { threat } = useThreat(fen, wanted);
+
+  let hint: Hint | null = null;
+  if (wanted && ready && best) {
+    // Congelamos a dica na primeira linha "pronta" para o texto não mudar a cada profundidade
+    const key = [gameId, fen, best.pv[0], threat?.uci ?? ''].join('|');
+    if (last?.key !== key) {
+      const { moves, cursor } = useGame.getState();
+      last = { key, hint: buildHint(fen, best, moves.slice(0, cursor), threat) };
+    }
+    hint = last.hint;
+  }
   return { hint, level, ready, over };
 }

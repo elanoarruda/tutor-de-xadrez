@@ -6,28 +6,18 @@ import { linePt } from '../lib/notation';
 import { materialFromFen } from '../lib/material';
 import { moveTactics, type Tactic } from './tactics';
 import { moveText, tacticText, thePieceAt } from './describe';
+import { positionFacts } from './positionFacts';
 
 /**
  * Posição "passando a vez" (lance nulo): o mesmo tabuleiro com o outro lado para jogar.
  * Retorna null se quem joga está em xeque (aí a ameaça é o próprio xeque) ou se a posição ficaria ilegal.
  */
 export function nullMoveFen(fen: string): string | null {
-  const parts = fen.split(' ');
-  if (parts.length < 4) return null;
   try {
-    if (new Chess(fen).inCheck()) return null;
+    return positionFacts(fen).nullFen;
   } catch {
     return null;
   }
-  parts[1] = parts[1] === 'w' ? 'b' : 'w';
-  parts[3] = '-';
-  const nf = parts.join(' ');
-  try {
-    new Chess(nf);
-  } catch {
-    return null;
-  }
-  return nf;
 }
 
 export interface Threat {

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import { Chessboard } from 'react-chessboard';
 import { Chess, type Square } from 'chess.js';
 import { selectFen, selectLastMove, useGame } from '../store/gameStore';
@@ -23,7 +23,10 @@ const CHECK = { background: 'radial-gradient(circle, rgba(239,68,68,0.9) 0%, rgb
 const DOT = { background: 'radial-gradient(circle, rgba(15,23,42,0.35) 22%, transparent 24%)' };
 const RING = { background: 'radial-gradient(circle, transparent 58%, rgba(15,23,42,0.35) 60%)' };
 
-export default function Board({ arrows = [], highlights = {}, interactive = true }: Props) {
+const NO_ARROWS: Arrow[] = [];
+const NO_HIGHLIGHTS: Record<string, React.CSSProperties> = {};
+
+function Board({ arrows = NO_ARROWS, highlights = NO_HIGHLIGHTS, interactive = true }: Props) {
   const fen = useGame(selectFen);
   const lastMove = useGame(selectLastMove);
   const orientation = useGame((s) => s.orientation);
@@ -138,3 +141,5 @@ export default function Board({ arrows = [], highlights = {}, interactive = true
     </div>
   );
 }
+
+export default memo(Board);

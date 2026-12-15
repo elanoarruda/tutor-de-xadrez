@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
-import { Chess } from 'chess.js';
 import { getEngine, stopSharedEngine } from './engine';
 import { positionKey } from './pv';
 import { LIVE_DEPTH, LIVE_MULTIPV, THREAT_DEPTH, useAnalysis } from '../store/analysisStore';
 import { nullMoveFen } from '../coach/threats';
+import { positionFacts } from '../coach/positionFacts';
 import type { PositionAnalysis } from './types';
 
 /**
@@ -14,7 +14,7 @@ export function useLiveAnalysis(fen: string) {
   useEffect(() => {
     const { results, put, setStatus } = useAnalysis.getState();
     const cached = results[positionKey(fen)];
-    const over = new Chess(fen).isGameOver();
+    const over = positionFacts(fen).gameOver;
     const nf = over ? null : nullMoveFen(fen);
     const needThreat = !!nf && (results[positionKey(nf)]?.depth ?? 0) < THREAT_DEPTH;
     const needMain = !over && !(cached?.done && cached.depth >= LIVE_DEPTH);
