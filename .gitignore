@@ -1,0 +1,9 @@
+node_modules
+dist
+*.local
+.vercel
+public/engine
+src/openings/openings.json
+*.tsbuildinfo
+public/licenca.txt
+public/licencas-terceiros.txt
