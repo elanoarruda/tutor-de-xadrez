@@ -40,6 +40,13 @@ import ExercisePanel from './components/ExercisePanel';
 import SavedGamesDialog from './components/SavedGamesDialog';
 import AboutDialog from './components/AboutDialog';
 import { InstallBanner, InstallSteps } from './components/InstallApp';
+import UpdateBanner from './components/UpdateBanner';
+import SettingsDialog from './components/SettingsDialog';
+import BottomNav from './components/BottomNav';
+import Welcome from './components/Welcome';
+import { useMoveFeedback } from './store/useMoveFeedback';
+import { useClockTick } from './store/useClockTick';
+import { useClock } from './store/clockStore';
 import { useAnalysisHidden } from './store/training';
 import { useHint } from './coach/useHint';
 import type { Square } from 'chess.js';
@@ -60,12 +67,16 @@ export default function App() {
   useBotPlayer();
   usePersistence();
   const setSavedOpen = useUi((s) => s.setSavedGamesOpen);
-  const setAboutOpen = useUi((s) => s.setAboutOpen);
+  const setSettingsOpen = useUi((s) => s.setSettingsOpen);
+  const gameId = useGame((s) => s.gameId);
+  const flagged = useClock((s) => (s.gameId === gameId ? (s.clock?.flagged ?? null) : null));
   const { mode, headers, newGame, moves } = useGame();
   const fen = useGame(selectFen);
   const status =
     resigned !== null
-      ? bot
+      ? flagged
+        ? `${flagged === bot?.color ? 'O tempo do computador' : 'Seu tempo'} acabou — vitória das ${flagged === 'w' ? 'pretas' : 'brancas'}`
+        : bot
         ? `${resigned === (bot.color === 'w' ? 'b' : 'w') ? 'Você desistiu' : 'O computador desistiu'} — vitória das ${resigned === 'w' ? 'pretas' : 'brancas'}`
         : `As ${resigned === 'w' ? 'brancas' : 'pretas'} desistiram — vitória das ${resigned === 'w' ? 'pretas' : 'brancas'}`
       : gameStatus(fen);
@@ -84,6 +95,8 @@ export default function App() {
   usePuzzleFlow();
   useEndgameCoach();
   useAutoSpeak();
+  useMoveFeedback();
+  useClockTick();
   const gameIdForSpeech = useGame((s) => s.gameId);
   useEffect(() => {
     void useSpeech.getState().loadPrefs();
@@ -160,11 +173,11 @@ export default function App() {
       <header className="flex items-center justify-between gap-2 px-4 py-3">
         <h1 className="text-xl font-bold tracking-tight">♞ Tutor de Xadrez</h1>
         <div className="flex items-center gap-1 text-sm">
-          <button onClick={() => setSavedOpen(true)} className="rounded-lg px-2.5 py-1.5 hover:bg-stone-200 dark:hover:bg-stone-800" title="Minhas partidas">
+          <button onClick={() => setSavedOpen(true)} className="hidden rounded-lg md:block px-2.5 py-1.5 hover:bg-stone-200 dark:hover:bg-stone-800" title="Minhas partidas">
             📂<span className="hidden sm:inline"> Partidas</span>
           </button>
-          <button onClick={() => setAboutOpen(true)} className="rounded-lg px-2.5 py-1.5 hover:bg-stone-200 dark:hover:bg-stone-800" title="Sobre o app">
-            ℹ️<span className="hidden sm:inline"> Sobre</span>
+          <button onClick={() => setSettingsOpen(true)} className="rounded-lg px-2.5 py-1.5 hover:bg-stone-200 dark:hover:bg-stone-800" title="Ajustes e backup">
+            ⚙️<span className="hidden sm:inline"> Ajustes</span>
           </button>
           <button
             onClick={() => setTheme(theme === 'escuro' ? 'claro' : 'escuro')}
@@ -178,7 +191,7 @@ export default function App() {
         </div>
       </header>
 
-      <nav className="flex gap-2 overflow-x-auto px-4 pb-3 text-sm" aria-label="Modo">
+      <nav className="hidden gap-2 overflow-x-auto md:flex px-4 pb-3 text-sm" aria-label="Modo">
         <button
           onClick={() => {
             leaveExercise();
@@ -195,7 +208,7 @@ export default function App() {
           }}
           className={`whitespace-nowrap rounded-full px-3 py-1.5 ${mode === 'pgn' ? 'bg-emerald-600 text-white' : 'bg-stone-200 dark:bg-stone-800'}`}
         >
-          Importar PGN
+          Importar partida
         </button>
         <button
           onClick={() => {
@@ -221,9 +234,10 @@ export default function App() {
         </button>
       </nav>
 
+      <UpdateBanner />
       <InstallBanner />
 
-      <main className="grid flex-1 grid-cols-[minmax(0,1fr)] content-start gap-4 px-0 pb-6 md:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] md:px-4">
+      <main className="grid flex-1 grid-cols-[minmax(0,1fr)] content-start gap-4 px-0 pb-24 md:pb-6 md:grid-cols-[minmax(0,1fr)_minmax(320px,400px)] md:px-4">
         <div className="flex min-w-0 flex-col gap-3">
           <div className="mx-auto w-full px-3 md:max-w-[min(100%,calc(100vh-12rem))] md:px-0">
             {!exercising && !puzzling && !lesson && <OpeningHeader />}
@@ -277,6 +291,9 @@ export default function App() {
       <SavedGamesDialog />
       <AboutDialog />
       <InstallSteps />
+      <SettingsDialog />
+      <BottomNav leaveTraining={leaveExercise} />
+      <Welcome />
       <TrainingHub />
       <PositionEditor />
     </div>

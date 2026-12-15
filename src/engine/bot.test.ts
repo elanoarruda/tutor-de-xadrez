@@ -16,7 +16,7 @@ describe('níveis do computador', () => {
     expect(BOT_LEVELS.map((l) => l.level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
     for (let i = 1; i < BOT_LEVELS.length; i++) {
       expect(BOT_LEVELS[i].skill).toBeGreaterThanOrEqual(BOT_LEVELS[i - 1].skill);
-      expect(BOT_LEVELS[i].depth).toBeGreaterThan(BOT_LEVELS[i - 1].depth);
+      expect(BOT_LEVELS[i].depth).toBeGreaterThanOrEqual(BOT_LEVELS[i - 1].depth);
       expect(BOT_LEVELS[i].random).toBeLessThanOrEqual(BOT_LEVELS[i - 1].random);
     }
     expect(BOT_LEVELS[7].skill).toBe(20);

@@ -3,6 +3,9 @@ import type { Mode } from './gameStore';
 import type { Exercise } from '../coach/exercises';
 import type { MistakeMark } from '../coach/patterns';
 import { RULES_VERSION } from '../coach/classify';
+import type { GameClock } from './clockStore';
+import type { DailyPref } from '../daily/daily';
+import { mergePrefs, newerGame, parseBackup, trainedMore, type Backup, type BackupPrefs } from '../lib/backup';
 
 /** Partida salva (lances em SAN, reconstruídos com chess.js ao abrir). */
 export interface SavedGame {
@@ -27,6 +30,8 @@ export interface SavedGame {
   rules?: number;
   /** Lado de baixo do tabuleiro (partidas antigas não têm). */
   orientation?: 'white' | 'black';
+  /** Relógio, nas partidas com tempo. */
+  clock?: GameClock | null;
 }
 
 /** A partida não tem análise com a régua atual. */
@@ -37,7 +42,7 @@ export function needsReanalysis(g: Pick<SavedGame, 'sans' | 'mistakes' | 'rules'
 export interface Prefs {
   theme: 'claro' | 'escuro';
   training: boolean;
-  computer: { color: 'w' | 'b' | 'aleatoria'; level: number };
+  computer: { color: 'w' | 'b' | 'aleatoria'; level: number; minutes?: number };
   lastGameId: string;
   /** Rating de puzzle do jogador e puzzles já resolvidos (ids). */
   puzzleRating: number;
@@ -46,6 +51,8 @@ export interface Prefs {
   endgames: Record<string, { done: boolean; best?: number }>;
   /** Revisão falada: velocidade, voz escolhida e "falar ao navegar". */
   speech: { rate: number; voiceURI: string; autoSpeak: boolean };
+  /** Treino do dia: dias concluídos. */
+  daily: DailyPref;
 }
 
 interface TutorDB extends DBSchema {
@@ -165,6 +172,41 @@ export async function getPref<K extends keyof Prefs>(key: K): Promise<Prefs[K] |
 
 export async function setPref<K extends keyof Prefs>(key: K, value: Prefs[K]): Promise<void> {
   await (await db()).put('prefs', value, key);
+}
+
+const BACKUP_PREFS = ['puzzleRating', 'puzzleSolved', 'endgames', 'daily'] as const;
+
+async function readBackupPrefs(): Promise<BackupPrefs> {
+  const values = await Promise.all(BACKUP_PREFS.map((k) => getPref(k)));
+  return Object.fromEntries(BACKUP_PREFS.map((k, i) => [k, values[i]]).filter(([, v]) => v !== undefined));
+}
+
+/** Tudo o que não dá para refazer: partidas, exercícios e progresso. */
+export async function exportBackup(): Promise<Backup> {
+  const [games, exercises, prefs] = await Promise.all([listGames(), listExercises(), readBackupPrefs()]);
+  return { app: 'tutor-de-xadrez', format: 1, exportedAt: new Date().toISOString(), games, exercises, prefs };
+}
+
+/** Junta um backup com o que já existe, sem apagar nada. Conta só o que entrou ou mudou. */
+export async function importBackup(text: string): Promise<{ games: number; exercises: number; skipped: number }> {
+  const b = parseBackup(text);
+  const prefs = mergePrefs(await readBackupPrefs(), b.prefs);
+  const tx = (await db()).transaction(['games', 'exercises', 'prefs'], 'readwrite');
+  let games = 0;
+  let exercises = 0;
+  for (const g of b.games) {
+    if (newerGame(await tx.objectStore('games').get(g.id), g) !== g) continue;
+    await tx.objectStore('games').put(g);
+    games++;
+  }
+  for (const e of b.exercises) {
+    if (trainedMore(await tx.objectStore('exercises').get(e.id), e) !== e) continue;
+    await tx.objectStore('exercises').put(e);
+    exercises++;
+  }
+  for (const k of BACKUP_PREFS) if (prefs[k] !== undefined) await tx.objectStore('prefs').put(prefs[k], k);
+  await tx.done;
+  return { games, exercises, skipped: b.skipped };
 }
 
 export function newGameId(): string {

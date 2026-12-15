@@ -3,6 +3,9 @@ export type PieceType = 'p' | 'n' | 'b' | 'r' | 'q';
 /** Valores clássicos usados para ensinar iniciantes. */
 export const PIECE_VALUES: Record<PieceType, number> = { p: 1, n: 3, b: 3, r: 5, q: 9 };
 
+/** Pontos de uma captura (0 se não houve). */
+export const captureValue = (captured?: string): number => PIECE_VALUES[captured as PieceType] ?? 0;
+
 const START_COUNT: Record<PieceType, number> = { p: 8, n: 2, b: 2, r: 2, q: 1 };
 const ORDER: PieceType[] = ['q', 'r', 'b', 'n', 'p'];
 

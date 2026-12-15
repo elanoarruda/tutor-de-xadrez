@@ -7,6 +7,7 @@ import ClassBadge from './ClassBadge';
 import PgnActions from './PgnActions';
 import { gameResult, toPgn } from '../lib/game';
 import { pgnFilename } from '../lib/clipboard';
+import { captureValue } from '../lib/material';
 
 interface Row {
   number: number;
@@ -71,7 +72,10 @@ export default function MoveList() {
             : 'hover:bg-stone-200 dark:hover:bg-stone-700'
         }`}
       >
-        <span>{sanPt(c.move.san)}</span>
+        <span>
+          {sanPt(c.move.san)}
+          {c.move.captured && <span className="ml-1 text-xs opacity-60">+{captureValue(c.move.captured)}</span>}
+        </span>
         {reviews[c.ply - 1] && c.ply !== pending && <ClassBadge cls={reviews[c.ply - 1]!.cls} />}
       </button>
     ) : (

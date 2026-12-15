@@ -7,3 +7,16 @@ body {
   @apply bg-stone-100 text-stone-900 dark:bg-stone-900 dark:text-stone-100;
   -webkit-tap-highlight-color: transparent;
 }
+
+/* Pontos da captura, subindo da casa */
+.capture-badge { animation: capture-up 1.3s ease-out forwards; }
+@keyframes capture-up {
+  0% { opacity: 0; transform: translateY(10%) scale(0.6); }
+  18% { opacity: 1; transform: translateY(-15%) scale(1.1); }
+  70% { opacity: 1; transform: translateY(-45%) scale(1); }
+  100% { opacity: 0; transform: translateY(-75%) scale(1); visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .capture-badge { animation-name: capture-fade; }
+  @keyframes capture-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
+}

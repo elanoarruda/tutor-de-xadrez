@@ -5,13 +5,17 @@ import { LIVE_DEPTH, LIVE_MULTIPV, THREAT_DEPTH, useAnalysis } from '../store/an
 import { nullMoveFen } from '../coach/threats';
 import { positionFacts } from '../coach/positionFacts';
 import type { PositionAnalysis } from './types';
+import { useVisible } from '../lib/visibility';
 
 /**
  * Analisa automaticamente a posição exibida. Cancela a busca anterior a cada mudança.
  * Antes, faz uma busca rápida da "ameaça" (lance nulo: o que o adversário faria se fosse a vez dele).
  */
 export function useLiveAnalysis(fen: string) {
+  const visible = useVisible();
   useEffect(() => {
+    // Fora da tela, para de calcular para poupar a bateria
+    if (!visible) return stopSharedEngine();
     const { results, put, setStatus } = useAnalysis.getState();
     const cached = results[positionKey(fen)];
     const over = positionFacts(fen).gameOver;
@@ -69,5 +73,5 @@ export function useLiveAnalysis(fen: string) {
       // Guarda o que já foi calculado; a próxima chamada a analyze() envia `stop`.
       if (latest) put(latest);
     };
-  }, [fen]);
+  }, [fen, visible]);
 }

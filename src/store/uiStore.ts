@@ -25,6 +25,8 @@ interface UiState {
   setSavedGamesOpen: (open: boolean) => void;
   aboutOpen: boolean;
   setAboutOpen: (open: boolean) => void;
+  settingsOpen: boolean;
+  setSettingsOpen: (open: boolean) => void;
   setComputerDialogOpen: (open: boolean) => void;
   /** Modo treino: esconde avaliação até o jogador confirmar o lance. */
   training: boolean;
@@ -45,6 +47,8 @@ export const useUi = create<UiState>((set) => ({
   setSavedGamesOpen: (savedGamesOpen) => set({ savedGamesOpen }),
   aboutOpen: false,
   setAboutOpen: (aboutOpen) => set({ aboutOpen }),
+  settingsOpen: false,
+  setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
   setComputerDialogOpen: (computerDialogOpen) => set({ computerDialogOpen }),
   training: (() => {
     try {

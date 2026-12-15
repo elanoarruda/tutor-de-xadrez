@@ -1,9 +1,11 @@
 import { useEffect } from 'react';
 import { useGame, selectFen } from './gameStore';
 import { useUi } from './uiStore';
+import { useInstall } from '../install/installStore';
 import { getGame, getPref, mergeGame, setPref, updateGame, type SavedGame } from './persistence';
 import { playerColorOf } from '../coach/gameSummary';
 import { RULES_VERSION } from '../coach/classify';
+import { clockOf } from './clockStore';
 import { gameResult } from '../lib/game';
 import { gameMistakes } from '../coach/patterns';
 import type { MoveReview } from '../coach/review';
@@ -27,6 +29,7 @@ export function currentSavedGame(): SavedGame {
     hintsUsed: s.hintsUsed,
     hintsByLevel: s.hintsByLevel,
     orientation: s.orientation,
+    clock: clockOf(s.gameId),
   };
 }
 
@@ -38,6 +41,8 @@ export function currentSavedGame(): SavedGame {
 export function usePersistence() {
   useEffect(() => {
     let alive = true;
+    // App instalado: pede ao navegador para não apagar os dados quando faltar espaço
+    if (useInstall.getState().installed) void navigator.storage?.persist?.().catch(() => {});
     (async () => {
       try {
         const [theme, training, lastId] = await Promise.all([getPref('theme'), getPref('training'), getPref('lastGameId')]);

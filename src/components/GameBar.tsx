@@ -4,6 +4,7 @@ import { useUi } from '../store/uiStore';
 import { useBotStatus } from '../engine/useBotPlayer';
 import { botLevel } from '../engine/bot';
 import { gameStatus } from '../lib/game';
+import { useClock } from '../store/clockStore';
 
 /** Barra da partida contra o computador: de quem é a vez, voltar lance, desistir, nova partida. */
 export default function GameBar() {
@@ -20,6 +21,7 @@ export default function GameBar() {
   // Confirmação dentro do app: window.confirm() é bloqueado em alguns navegadores embutidos e apps instalados
   const [confirming, setConfirming] = useState(false);
   const gameId = useGame((s) => s.gameId);
+  const flagged = useClock((s) => (s.gameId === gameId ? (s.clock?.flagged ?? null) : null));
   useEffect(() => setConfirming(false), [gameId, moves.length]);
   if (!bot) return null;
 
@@ -27,7 +29,8 @@ export default function GameBar() {
   const over = gameStatus(fen) !== null || resigned !== null;
   const player = bot.color === 'w' ? 'b' : 'w';
   let status: string;
-  if (resigned) status = 'Você desistiu da partida.';
+  if (flagged && resigned) status = flagged === player ? 'Seu tempo acabou.' : 'O tempo do computador acabou.';
+  else if (resigned) status = 'Você desistiu da partida.';
   else if (over) status = 'Partida encerrada.';
   else if (error) status = 'O motor do computador não carregou neste navegador.';
   else if (!atEnd) status = 'Você está olhando um lance anterior.';

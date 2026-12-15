@@ -59,7 +59,8 @@ export default function AboutDialog() {
         </p>
         <p className="mb-3">
           🔒 Tudo roda no seu aparelho: o motor de análise funciona dentro do navegador, sem servidor, e suas partidas ficam salvas só neste
-          navegador. Depois da primeira visita, o app funciona offline.
+          navegador. Depois da primeira visita, o app funciona offline. A única exceção é a busca de partidas do Chess.com ou do Lichess, que envia
+          ao site o nome de usuário que você digitar.
         </p>
         {!installed && (
           <button onClick={() => void install()} className="mb-3 w-full rounded-lg bg-emerald-600 px-3 py-2 font-semibold text-white hover:bg-emerald-700">

@@ -1,3 +1,5 @@
+import { DAILY_LABEL, streak } from '../daily/daily';
+import { useDaily } from '../daily/dailyStore';
 import { useMemo } from 'react';
 import { Chess } from 'chess.js';
 import { usePuzzles } from '../store/puzzleStore';
@@ -34,9 +36,16 @@ export default function PuzzlePanel() {
   if (s.finished) {
     const ok = s.results.filter((r) => r.first === 'ok').length;
     const delta = s.rating - s.ratingAtStart;
+    const daily = s.label === DAILY_LABEL;
+    const n = streak(useDaily.getState().pref?.days ?? []);
     return (
       <section className="space-y-3 rounded-xl bg-white p-4 shadow dark:bg-stone-800">
-        <h2 className="text-lg font-bold">Sessão de puzzles concluída! 🧩</h2>
+        <h2 className="text-lg font-bold">{daily ? 'Treino do dia concluído! 🎉' : 'Sessão de puzzles concluída! 🧩'}</h2>
+        {daily && (
+          <p className="font-semibold">
+            🔥 {n} {n === 1 ? 'dia seguido' : 'dias seguidos'}. Volte amanhã para continuar a sequência.
+          </p>
+        )}
         <p>
           Você resolveu <strong>{ok}</strong> de {s.results.length} de primeira.
         </p>
@@ -48,7 +57,7 @@ export default function PuzzlePanel() {
           </span>
         </p>
         <div className="flex gap-2">
-          <button onClick={() => usePuzzles.getState().start(s.queue.flatMap((q) => q.themes).filter((t, i, a) => a.indexOf(t) === i), s.label)} className={primary}>
+          <button onClick={() => usePuzzles.getState().start(s.queue.flatMap((q) => q.themes).filter((t, i, a) => a.indexOf(t) === i), daily ? 'Misturado' : s.label)} className={primary}>
             Mais 10 puzzles
           </button>
           <button onClick={() => usePuzzles.getState().exit()} className={secondary}>

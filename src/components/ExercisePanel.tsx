@@ -1,3 +1,5 @@
+import { DAILY_LABEL } from '../daily/daily';
+import { useDaily } from '../daily/dailyStore';
 import { useMemo } from 'react';
 import { useExercise } from '../store/exerciseStore';
 import { useGame } from '../store/gameStore';
@@ -28,6 +30,18 @@ export default function ExercisePanel() {
   const primary = `${btn} bg-emerald-600 text-white hover:bg-emerald-700`;
   const secondary = `${btn} bg-stone-200 hover:bg-stone-300 dark:bg-stone-700 dark:hover:bg-stone-600`;
 
+  if (s.finished && s.label === DAILY_LABEL)
+    return (
+      <section className="space-y-3 rounded-xl bg-white p-4 shadow dark:bg-stone-800">
+        <h2 className="text-lg font-bold">Primeira parte concluída! 💪</h2>
+        <p>
+          Você acertou <strong>{s.results.filter((r) => r === 'acertou').length}</strong> de {s.results.length} de primeira. Agora faltam os puzzles.
+        </p>
+        <button onClick={() => void useDaily.getState().startPuzzles()} className={primary}>
+          Continuar para os puzzles →
+        </button>
+      </section>
+    );
   if (s.finished) {
     const ok = s.results.filter((r) => r === 'acertou').length;
     const hint = s.results.filter((r) => r === 'com-dica').length;

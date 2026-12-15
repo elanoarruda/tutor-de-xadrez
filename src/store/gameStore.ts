@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { movesFromSans, parsePgn, PgnError, START_FEN, tryMove, type PlyRecord } from '../lib/game';
 import { savedPlayerColor } from '../coach/gameSummary';
 import { newGameId, type SavedGame } from './persistence';
+import { useClock } from './clockStore';
 
 export type Mode = 'livre' | 'pgn' | 'computador' | 'exercicio' | 'puzzle';
 
@@ -201,6 +202,7 @@ export const useGame = create<GameState>((set, get) => ({
   loadSaved: (g) => {
     const moves = movesFromSans(g.startFen, g.sans);
     if (!moves) return false;
+    useClock.setState({ gameId: g.id, clock: g.clock ?? null });
     set({
       lesson: null,
       lessonResult: null,

@@ -11,6 +11,7 @@ import { findPatterns, type PatternReport } from '../coach/patterns';
 import { THEME_LESSONS } from '../coach/themes';
 import PatternsCard from './PatternsCard';
 import ReanalyzeCard from './ReanalyzeCard';
+import DailyCard from './DailyCard';
 
 const TABS: { id: HubTab; label: string }[] = [
   { id: 'erros', label: '🎯 Meus erros' },
@@ -61,8 +62,7 @@ function MistakesTab() {
       <PatternsCard />
       {errors.length === 0 ? (
         <p className="rounded-lg bg-stone-100 p-3 dark:bg-stone-900">
-          Ainda não há exercícios. Eles são criados automaticamente quando a revisão de uma partida termina: jogue contra o computador, importe um
-          PGN ou abra suas partidas em 📂 Partidas. Nas partidas importadas, o seu lado é o de baixo do tabuleiro.
+          Ainda não há exercícios. Eles são criados automaticamente quando a revisão de uma partida termina: jogue contra o computador, importe suas partidas ou abra as que já estão em 📂 Partidas. Nas partidas importadas, o seu lado é o de baixo do tabuleiro.
         </p>
       ) : (
         <>
@@ -256,6 +256,7 @@ export default function TrainingHub() {
             ✕
           </button>
         </div>
+        <DailyCard />
         <div role="tablist" className="mb-3 grid grid-cols-4 gap-1 rounded-lg bg-stone-100 p-1 dark:bg-stone-900">
           {TABS.map((t) => (
             <button

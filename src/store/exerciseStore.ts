@@ -13,6 +13,8 @@ interface ExerciseState {
   all: Exercise[] | null;
   /** Sessão em andamento. */
   active: boolean;
+  /** Nome da sessão (ex.: "Treino do dia"). */
+  label: string;
   queue: Exercise[];
   index: number;
   status: ExStatus;
@@ -25,7 +27,7 @@ interface ExerciseState {
 
   openHome: () => Promise<void>;
   closeHome: () => void;
-  start: (queue: Exercise[]) => void;
+  start: (queue: Exercise[], label?: string) => void;
   finishAttempt: (grade: Grade) => void;
   setEvaluating: () => void;
   retry: () => void;
@@ -47,6 +49,7 @@ export const useExercise = create<ExerciseState>((set, get) => ({
   homeOpen: false,
   all: null,
   active: false,
+  label: '',
   queue: [],
   index: 0,
   status: 'pensando',
@@ -66,9 +69,9 @@ export const useExercise = create<ExerciseState>((set, get) => ({
   },
   closeHome: () => set({ homeOpen: false }),
 
-  start: (queue) => {
+  start: (queue, label = '') => {
     if (!queue.length) return;
-    set({ homeOpen: false, active: true, queue, index: 0, status: 'pensando', grade: null, firstResult: null, showSolution: false, results: [], finished: false });
+    set({ homeOpen: false, active: true, label, queue, index: 0, status: 'pensando', grade: null, firstResult: null, showSolution: false, results: [], finished: false });
     load(queue[0]);
   },
 

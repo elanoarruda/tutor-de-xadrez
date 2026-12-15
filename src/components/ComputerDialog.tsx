@@ -3,10 +3,13 @@ import { getPref, setPref } from '../store/persistence';
 import { BOT_LEVELS } from '../engine/bot';
 import { useGame } from '../store/gameStore';
 import { useUi } from '../store/uiStore';
+import { startClock } from '../store/clockStore';
 
 type ColorChoice = 'w' | 'b' | 'aleatoria';
 
-function loadPrefs(): { color: ColorChoice; level: number } {
+const TIMES = [0, 5, 10, 15];
+
+function loadPrefs(): { color: ColorChoice; level: number; minutes?: number } {
   try {
     const p = JSON.parse(localStorage.getItem('tutor-computador') ?? '');
     if (p && ['w', 'b', 'aleatoria'].includes(p.color) && p.level >= 1 && p.level <= 8) return p;
@@ -39,6 +42,7 @@ export default function ComputerDialog() {
     setPref('computer', prefs).catch(() => {});
     const color = prefs.color === 'aleatoria' ? (Math.random() < 0.5 ? 'w' : 'b') : prefs.color;
     start(color, prefs.level);
+    startClock(useGame.getState().gameId, prefs.minutes ?? 0);
     setTab('analise');
     setOpen(false);
   }
@@ -92,8 +96,16 @@ export default function ComputerDialog() {
             </button>
           ))}
         </div>
+        <p className="mb-1.5 text-sm font-semibold">Tempo para cada lado</p>
+        <div className="mb-4 grid grid-cols-4 gap-2">
+          {TIMES.map((m) => (
+            <button key={m} className={chip((prefs.minutes ?? 0) === m)} onClick={() => setPrefs({ ...prefs, minutes: m })} aria-pressed={(prefs.minutes ?? 0) === m}>
+              {m ? `${m} min` : 'Livre'}
+            </button>
+          ))}
+        </div>
         <p className="mb-4 text-xs text-stone-500 dark:text-stone-400">
-          Os ratings são aproximados. Nos níveis 1–3 o computador às vezes erra de propósito, como um jogador iniciante. O tutor comenta seus
+          Os ratings são aproximados. Até o nível 7, o computador erra de propósito de vez em quando; no 8, joga com tudo. O tutor comenta seus
           lances durante a partida; use 💡 Dica quando travar.
         </p>
 

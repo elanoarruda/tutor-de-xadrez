@@ -28,7 +28,7 @@ export default function PatternsCard() {
     return (
       <section className="mb-3 rounded-lg bg-emerald-50 p-3 dark:bg-emerald-950/40">
         <h3 className="font-semibold">📊 Seus erros mais comuns</h3>
-        <p>Nenhum erro nas últimas {report.gamesAnalyzed} partidas analisadas. Excelente! 👏</p>
+        <p>Nenhum erro {report.gamesAnalyzed > 1 ? `nas últimas ${report.gamesAnalyzed} partidas analisadas` : "na última partida analisada"}. Excelente! 👏</p>
       </section>
     );
 

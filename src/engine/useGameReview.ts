@@ -4,6 +4,7 @@ import { positionKey } from './pv';
 import { analyzeGame } from './analyzeGame';
 import { useAnalysis } from '../store/analysisStore';
 import type { PlyRecord } from '../lib/game';
+import { useVisible } from '../lib/visibility';
 
 let reviewEngine: StockfishEngine | null = null;
 /** Motor separado (outro Worker) para não disputar com a análise ao vivo. */
@@ -14,8 +15,9 @@ function getReviewEngine() {
 
 /** Garante uma avaliação (profundidade de revisão) para todas as posições da partida aberta. */
 export function useGameReview(startFen: string, moves: PlyRecord[], enabled = true) {
+  const visible = useVisible();
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || !visible) return;
     let engine: StockfishEngine;
     try {
       engine = getReviewEngine();
@@ -37,5 +39,5 @@ export function useGameReview(startFen: string, moves: PlyRecord[], enabled = tr
       cancelled = true;
       engine.stop();
     };
-  }, [startFen, moves, enabled]);
+  }, [startFen, moves, enabled, visible]);
 }

@@ -23,7 +23,8 @@ interface PuzzleState {
   finished: boolean;
 
   load: () => Promise<Puzzle[]>;
-  start: (themes: string[], label: string) => Promise<boolean>;
+  /** `focus`: temas que ganham até 2 puzzles garantidos na sessão. */
+  start: (themes: string[], label: string, opts?: { n?: number; focus?: string[] }) => Promise<boolean>;
   markCorrectStep: (done: true) => void;
   markWrong: () => void;
   retry: () => void;
@@ -68,9 +69,13 @@ export const usePuzzles = create<PuzzleState>((set, get) => ({
     return loading;
   },
 
-  start: async (themes, label) => {
+  start: async (themes, label, { n = 10, focus = [] } = {}) => {
     const all = await get().load();
-    const queue = selectPuzzles(all, themes, get().rating, new Set(get().solved), 10);
+    const { rating } = get();
+    const avoid = new Set(get().solved);
+    const focused = focus.length ? selectPuzzles(all, focus, rating, avoid, 2) : [];
+    focused.forEach((p) => avoid.add(p.id));
+    const queue = [...focused, ...selectPuzzles(all, themes, rating, avoid, n - focused.length)].sort((a, b) => a.rating - b.rating);
     if (!queue.length) return false;
     set({ active: true, label, queue, index: 0, status: 'pensando', first: null, results: [], ratingAtStart: get().rating, finished: false });
     loadCurrent(queue[0]);
