@@ -2,6 +2,7 @@ import { Chess, type Move } from 'chess.js';
 import type { EngineLine, PositionAnalysis } from '../engine/types';
 import { scoreToWinPercent } from '../engine/winChance';
 import { positionKey } from '../engine/pv';
+import { applyUci, attackersOf, opp, parseBoard, type Board, type Color } from './attacks';
 
 /**
  * Escolhe qual lance do motor RECOMENDAR a quem está aprendendo.
@@ -22,15 +23,21 @@ const SHORT_MATE = 5;
 
 const worth = (m: Move) => VAL[m.captured ?? 'k'] + (m.promotion ? VAL[m.promotion] - 1 : 0);
 
-/** Pontos que quem joga ganha capturando em `square`, se os dois lados trocarem bem (só lances legais). */
-function exchange(c: Chess, square: string): number {
-  const takes = c.moves({ verbose: true }).filter((m) => m.captured && m.to === square);
-  if (!takes.length) return 0;
-  const m = takes.reduce((a, b) => (VAL[b.piece] < VAL[a.piece] ? b : a));
-  c.move(m);
-  const gain = worth(m) - exchange(c, square);
-  c.undo();
-  return Math.max(0, gain);
+/**
+ * Pontos que `side` ganha capturando em `square`, se os dois lados trocarem bem.
+ * Usa o mapa de ataques (ignora cravadas) porque gerar lances legais a cada troca pesava no celular.
+ */
+function exchange(b: Board, square: string, side: Color): number {
+  const target = b.get(square);
+  if (!target) return 0;
+  const from = attackersOf(b, square, side);
+  if (!from.length) return 0;
+  const order = (s: string) => VAL[b.get(s)!.t] || 100; // o rei captura por último
+  const att = from.reduce((x, y) => (order(y) < order(x) ? y : x));
+  const next = applyUci(b, att + square);
+  // O rei não pode capturar peça defendida
+  if (b.get(att)!.t === 'k' && attackersOf(next, square, opp(side)).length) return 0;
+  return Math.max(0, VAL[target.t] - exchange(next, square, opp(side)));
 }
 
 export interface MaterialRisk {
@@ -40,8 +47,20 @@ export interface MaterialRisk {
   square: string | null;
 }
 
+const riskCache = new Map<string, MaterialRisk>();
+
 /** Saldo de material do lance, contando a melhor captura que o adversário tem como resposta. */
 export function materialRisk(fen: string, uci: string): MaterialRisk {
+  const key = `${fen}|${uci}`;
+  const hit = riskCache.get(key);
+  if (hit) return hit;
+  const risk = computeRisk(fen, uci);
+  if (riskCache.size > 200) riskCache.clear();
+  riskCache.set(key, risk);
+  return risk;
+}
+
+function computeRisk(fen: string, uci: string): MaterialRisk {
   const c = new Chess(fen);
   let m: Move;
   try {
@@ -49,10 +68,19 @@ export function materialRisk(fen: string, uci: string): MaterialRisk {
   } catch {
     return { net: 0, square: null };
   }
+  const board = parseBoard(c.fen());
+  const me = m.color;
+  // Só as respostas legais contam; para cada casa, a captura com a peça menos valiosa
+  const takes = new Map<string, Move>();
+  for (const x of c.moves({ verbose: true })) {
+    if (!x.captured) continue;
+    const cur = takes.get(x.to);
+    if (!cur || (VAL[x.piece] || 100) < (VAL[cur.piece] || 100) || (x.from === cur.from && x.promotion === 'q')) takes.set(x.to, x);
+  }
   let worst = 0;
   let square: string | null = null;
-  for (const s of new Set(c.moves({ verbose: true }).filter((x) => x.captured).map((x) => x.to))) {
-    const g = exchange(c, s);
+  for (const [s, x] of takes) {
+    const g = worth(x) - exchange(applyUci(board, x.from + x.to + (x.promotion ?? '')), s, me);
     // No empate, aponta a peça que acabou de se mover: é a que o jogador está olhando
     if (g > worst || (g === worst && g > 0 && s === m.to)) {
       worst = g;
