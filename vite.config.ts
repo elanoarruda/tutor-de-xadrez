@@ -38,8 +38,8 @@ export default defineConfig({
       },
     }),
   ],
-  // A base de aberturas (~960 kB, ~120 kB gzip) é um chunk separado, carregado sob demanda.
-  build: { chunkSizeWarningLimit: 1000, emptyOutDir: true },
+  // As bases de aberturas (~960 kB) e de puzzles (~1,1 MB) são chunks separados, carregados sob demanda.
+  build: { chunkSizeWarningLimit: 1200, emptyOutDir: true },
   test: {
     environment: 'node',
     include: ['src/**/*.test.ts'],

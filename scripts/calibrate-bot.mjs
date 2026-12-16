@@ -1,5 +1,5 @@
 // Mede a força dos níveis do computador fazendo-os jogar entre si e contra o Stockfish com UCI_Elo limitado.
-// Uso: node scripts/calibrate-bot.mjs [partidas por confronto]
+// Uso: npx vite-node scripts/calibrate-bot.mjs [partidas por confronto]
 // O resultado é um rating na escala do motor (âncora: UCI_Elo 1320), não um rating humano.
 import { spawn } from 'node:child_process';
 import { readdirSync } from 'node:fs';
@@ -7,10 +7,13 @@ import { availableParallelism } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Chess } from 'chess.js';
 import { BOT_LEVELS, chooseBotMove } from '../src/engine/bot.ts';
+import { parseInfoLine } from '../src/engine/uci.ts';
+import { materialRisk } from '../src/coach/advice.ts';
 
 const GAMES = Number(process.argv[2] ?? 40);
 const dir = join('node_modules', 'stockfish', 'src');
 const bin = resolve(dir, readdirSync(dir).find((f) => /^stockfish-.*-lite-single-[0-9a-f]+\.js$/.test(f)));
+const gifts = {};
 const VALUE = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 };
 
 class Player {
@@ -33,9 +36,15 @@ class Player {
       this.buf += d;
       const m = this.buf.match(/bestmove (\S+).*\n/);
       if (m) {
+        const white = this.fen?.split(' ')[1] === 'w';
+        const lines = new Map();
+        for (const x of this.buf.split(/\r?\n/)) {
+          const i = parseInfoLine(x, white);
+          if (i) lines.set(i.multipv, i);
+        }
         this.buf = '';
         this.fen = null;
-        this.done?.(m[1]);
+        this.done?.({ best: m[1], lines: [...lines.values()].sort((a, b) => a.multipv - b.multipv) });
       }
     });
     this.say('uci');
@@ -43,18 +52,26 @@ class Player {
     if (p.elo) {
       this.say('setoption name UCI_LimitStrength value true');
       this.say(`setoption name UCI_Elo value ${p.elo}`);
-    } else this.say(`setoption name Skill Level value ${p.lv.skill}`);
+    } else this.say(`setoption name MultiPV value ${p.lv.multiPv}`);
   }
   say(s) {
     this.proc.stdin.write(s + '\n');
   }
   async move(fen) {
-    const best = await new Promise((r) => {
+    const { best, lines } = await new Promise((r) => {
       this.done = r;
       this.fen = fen;
       this.go();
     });
-    return this.p.elo ? best : chooseBotMove(fen, { fen, depth: 1, lines: [], done: true, bestmove: best }, this.p.lv);
+    if (this.p.elo) return best;
+    const u = chooseBotMove(fen, { fen, depth: this.p.lv.depth, lines, done: true, bestmove: best }, this.p.lv);
+    // Peça dada de graça: entrega 2 pontos ou mais e havia lance bem melhor
+    const cp = (l) => (l.score.type === 'mate' ? Math.sign(l.score.value) * 3000 : l.score.value) * (fen.split(' ')[1] === 'w' ? 1 : -1);
+    const mine = lines.find((l) => l.pv[0] === u);
+    const g = (gifts[this.p.id] ??= { moves: 0, free: 0 });
+    g.moves++;
+    if (materialRisk(fen, u).net <= -2 && (!mine || cp(lines[0]) - cp(mine) >= 120)) g.free++;
+    return u;
   }
   go() {
     this.say(`position fen ${this.fen}`);
@@ -120,4 +137,5 @@ for (let it = 0; it < 20000; it++)
   }
 const shift = 1320 - R.E1320;
 for (const id of ids.sort((x, y) => R[x] - R[y])) console.log(id.padEnd(6), Math.round(R[id] + shift));
+for (const [id, g] of Object.entries(gifts).sort()) console.log(`${id}: peças de graça em ${g.free} de ${g.moves} lances`);
 process.exit(0);

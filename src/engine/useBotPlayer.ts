@@ -9,7 +9,6 @@ import { selectFen, useGame } from '../store/gameStore';
 export const useBotStatus = create<{ thinking: boolean; error: boolean }>(() => ({ thinking: false, error: false }));
 
 let botEngine: StockfishEngine | null = null;
-let configuredSkill = -1;
 function getBotEngine() {
   if (!botEngine) {
     botEngine = new StockfishEngine();
@@ -48,11 +47,7 @@ export function useBotPlayer() {
         useBotStatus.setState({ error: true, thinking: false });
         return;
       }
-      if (configuredSkill !== lv.skill) {
-        engine.setOption('Skill Level', lv.skill);
-        configuredSkill = lv.skill;
-      }
-      const analysis = await engine.analyze(fen, { depth: lv.depth, multiPv: 1 });
+      const analysis = await engine.analyze(fen, { depth: lv.depth, multiPv: lv.multiPv });
       if (cancelled) return;
       const uci = chooseBotMove(fen, analysis, lv);
       const wait = Math.max(0, lv.minDelay - (performance.now() - started));

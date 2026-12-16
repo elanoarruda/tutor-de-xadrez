@@ -105,7 +105,7 @@ export default function ComputerDialog() {
           ))}
         </div>
         <p className="mb-4 text-xs text-stone-500 dark:text-stone-400">
-          Os ratings são aproximados. Até o nível 7, o computador erra de propósito de vez em quando; no 8, joga com tudo. O tutor comenta seus
+          Os ratings são aproximados. Até o nível 7, o computador comete erros, mas só nos níveis 1 e 2 deixa peças de graça; no 8, joga com tudo. O tutor comenta seus
           lances durante a partida; use 💡 Dica quando travar.
         </p>
 
