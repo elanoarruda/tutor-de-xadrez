@@ -11,6 +11,8 @@ import { materialFromFen } from '../lib/material';
 import { quietMoveReason } from './quietMove';
 import type { Threat } from './threats';
 import { describeScore } from '../engine/describe';
+import { scoreToWinPercent } from '../engine/winChance';
+import { GIVE_UP, materialRisk } from './advice';
 
 export interface Hint {
   /** Nível 1: pergunta guia (não entrega o lance). */
@@ -51,6 +53,19 @@ const PRINCIPLE: Record<Tactic['theme'], string> = {
   sobrecarga: 'Uma peça que defende duas coisas ao mesmo tempo está sobrecarregada: ataque uma delas.',
   desvio: 'Se uma peça adversária é o único defensor de outra, um xeque ou ataque pode desviá-la.',
 };
+
+/** Explica por que um lance recomendado deixa uma peça para ser capturada (null se não deixa). */
+function explainOffer(fen: string, best: EngineLine, fenAfter: string | undefined, gain: number, line: string): string | null {
+  const { net, square } = materialRisk(fen, best.pv[0]);
+  const piece = fenAfter && square ? parseBoard(fenAfter).get(square) : undefined;
+  if (net > -GIVE_UP || !piece || !square) return null;
+  const white = scoreToWinPercent(best.score);
+  const win = fen.split(' ')[1] === 'w' ? white : 100 - white;
+  const what = `⚠️ O adversário pode capturar ${pieceAt(piece.t, square)}`;
+  if (win < 35) return `${what}: aqui não dá para salvar tudo, e este é o lance que menos piora a sua situação.`;
+  if (gain >= 0) return `${what}, mas não sai ganhando com isso. Continuação esperada: ${line}.`;
+  return `${what}. É de propósito: você dá material em troca de uma posição ${win >= 60 ? 'melhor' : 'equilibrada'}. Continuação esperada: ${line}.`;
+}
 
 /**
  * Monta as 3 dicas para a posição, a partir da melhor linha do motor e dos detectores.
@@ -162,6 +177,8 @@ export function buildHint(fen: string, best: EngineLine, history: PlyRecord[] = 
         phase === 'final' ? 'No final: rei ativo, peões passados e torres atrás deles.' : 'Melhore a pior peça e coordene suas peças antes de atacar.';
     }
   }
+  const offer = mateFor ? null : explainOffer(fen, best, rec?.fenAfter, gain, line);
+  if (offer) why = `${why} ${offer}`;
   if (defendThreat && threat) {
     why = `Defende a ameaça do adversário (${threat.move.split(' (')[0]}). ${why}`;
     principle = 'A cada lance do adversário, pergunte primeiro: "o que ele ameaça agora?"';

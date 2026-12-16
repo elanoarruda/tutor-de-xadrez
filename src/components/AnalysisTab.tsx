@@ -8,6 +8,7 @@ import { linePt } from '../lib/notation';
 import MoveVerdict from './MoveVerdict';
 import { useAnalysisHidden } from '../store/training';
 import Checklist from './Checklist';
+import { useHint } from '../coach/useHint';
 import { useThreat } from '../coach/useThreat';
 import { useSuggestionsAllowed } from '../store/suggestions';
 
@@ -21,6 +22,8 @@ export default function AnalysisTab() {
   const hidden = useAnalysisHidden();
   const { threat } = useThreat(fen);
   const allowSuggestions = useSuggestionsAllowed();
+  const { hint, ready } = useHint();
+  const pickUci = hint?.solution.uci;
 
   if (over)
     return (
@@ -84,7 +87,13 @@ export default function AnalysisTab() {
         </p>
       )}
 
-      {showBest && analysis && (
+      {showBest && !ready && <p className="text-sm text-stone-500 dark:text-stone-400">Calculando o melhor lance…</p>}
+      {showBest && ready && best && pickUci && pickUci !== best.pv[0] && (
+        <p className="text-sm text-stone-600 dark:text-stone-300">
+          ⭐ é o lance recomendado: vale praticamente o mesmo e é mais simples do que a primeira opção do motor, que entrega material ou repete a posição.
+        </p>
+      )}
+      {showBest && ready && analysis && (
         <ol className="space-y-1.5">
           {analysis.lines.map((l) => {
             const sans = pvToSan(fen, l.pv, 8);
@@ -100,7 +109,7 @@ export default function AnalysisTab() {
                   {formatScore(l.score)}
                 </span>
                 <span className="font-mono">
-                  {l.multipv === 1 ? <strong>{linePt(formatPv(fen, sans))}</strong> : linePt(formatPv(fen, sans))}
+                  {l.pv[0] === (pickUci ?? best?.pv[0]) ? <strong>⭐ {linePt(formatPv(fen, sans))}</strong> : linePt(formatPv(fen, sans))}
                 </span>
               </li>
             );

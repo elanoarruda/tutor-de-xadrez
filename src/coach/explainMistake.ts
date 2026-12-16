@@ -1,3 +1,4 @@
+import { adviceLine } from './advice';
 import { Chess, type Square } from 'chess.js';
 import type { MoveReview } from './review';
 import { materialFromFen, PIECE_VALUES, type PieceType } from '../lib/material';
@@ -123,19 +124,20 @@ function explain(r: MoveReview, history?: PlyRecord[], opts: { hideReply?: boole
 
   // Melhor lance e alternativas na posição anterior
   const bestLine = r.before?.lines[0];
-  const better = bestLine
+  // O que recomendamos no lugar: o mesmo critério da seta e da dica
+  const advised = adviceLine(r.before);
+  const better = advised
     ? {
-        uci: bestLine.pv[0],
-        san: sanPt(pvToSan(r.move.fenBefore, bestLine.pv, 1)[0] ?? ''),
-        score: formatScore(bestLine.score),
-        text: moveText(r.move.fenBefore, bestLine.pv[0]),
+        uci: advised.pv[0],
+        san: sanPt(pvToSan(r.move.fenBefore, advised.pv, 1)[0] ?? ''),
+        score: formatScore(advised.score),
+        text: moveText(r.move.fenBefore, advised.pv[0]),
       }
     : undefined;
   const moverWin = (w: number) => (mover === 'w' ? w : 100 - w);
   const alternatives =
     r.before?.lines
-      .slice(1)
-      .filter((l) => l.pv[0] !== r.move.uci && moverWin(scoreToWinPercent(bestLine!.score)) - moverWin(scoreToWinPercent(l.score)) < 8)
+      .filter((l) => l !== advised && l.pv[0] !== r.move.uci && moverWin(scoreToWinPercent(bestLine!.score)) - moverWin(scoreToWinPercent(l.score)) < 8)
       .map((l) => sanPt(pvToSan(r.move.fenBefore, l.pv, 1)[0] ?? ''))
       .filter(Boolean)
       .slice(0, MAX_ALTERNATIVES) ?? [];

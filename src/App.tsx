@@ -143,8 +143,11 @@ export default function App() {
         : []
     : hintLevel >= 3 && hintUci && !status
       ? [[hintUci.slice(0, 2) as Square, hintUci.slice(2, 4) as Square, 'rgba(22,163,74,0.85)']]
-      : showBest && best && !status && !hidden
-        ? [[best.pv[0].slice(0, 2) as Square, best.pv[0].slice(2, 4) as Square, 'rgba(22,163,74,0.85)']]
+      : showBest && !status && !hidden
+        ? // Só com análise confiável: nas primeiras profundidades o motor ainda sugere lances que perdem peças
+          hintUci
+          ? [arrow(hintUci, 'rgba(22,163,74,0.85)')]
+          : []
         : threatUci && !status && !hidden && allowSuggestions
           ? [[threatUci.slice(0, 2) as Square, threatUci.slice(2, 4) as Square, 'rgba(220,38,38,0.8)']]
           : [];
