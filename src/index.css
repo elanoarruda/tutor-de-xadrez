@@ -20,3 +20,25 @@ body {
   .capture-badge { animation-name: capture-fade; }
   @keyframes capture-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 }
+
+/* Xeque-mate: marcas nos reis, aviso e confete */
+.mate-square { background: radial-gradient(circle, rgba(220,38,38,0.75) 0%, rgba(220,38,38,0.35) 55%, transparent 80%); animation: mate-pulse 0.9s ease-out 2; }
+.mate-tag { display: flex; align-items: flex-start; justify-content: flex-end; }
+.mate-tag > span { display: flex; align-items: center; justify-content: center; width: 42%; aspect-ratio: 1; margin: -12% -12% 0 0; border-radius: 9999px;
+  color: #fff; font-weight: 800; font-size: clamp(10px, 3.4cqw, 22px); line-height: 1; box-shadow: 0 1px 4px rgba(0,0,0,0.45); border: 2px solid #fff; }
+.mate-lost > span { animation: mate-pop 0.45s cubic-bezier(.3,1.6,.5,1) both, mate-shake 0.5s ease-in-out 0.45s; }
+.mate-won > span { animation: mate-pop 0.45s cubic-bezier(.3,1.6,.5,1) 0.2s both; }
+.mate-banner { transform: translateY(-50%); animation: mate-banner 2.6s ease-out 0.3s both; }
+.mate-confetti { left: 50%; top: 50%; width: 1.6cqw; height: 2.6cqw; border-radius: 2px; opacity: 0; animation: mate-confetti 1.7s cubic-bezier(.2,.7,.4,1) forwards; }
+@keyframes mate-pulse { 0% { opacity: 0.4; transform: scale(0.7); } 40% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes mate-pop { 0% { opacity: 0; transform: scale(0); } 100% { opacity: 1; transform: scale(1); } }
+@keyframes mate-shake { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-18deg); } 40% { transform: rotate(14deg); } 60% { transform: rotate(-9deg); } 80% { transform: rotate(5deg); } }
+@keyframes mate-banner { 0% { opacity: 0; transform: translateY(-50%) scale(0.6); } 12% { opacity: 1; transform: translateY(-50%) scale(1.06); } 20% { transform: translateY(-50%) scale(1); }
+  80% { opacity: 1; transform: translateY(-50%) scale(1); } 100% { opacity: 0; transform: translateY(-50%) scale(1); visibility: hidden; } }
+@keyframes mate-confetti { 0% { opacity: 1; transform: translate(-50%, -50%) rotate(0); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y) + 22cqw)) rotate(var(--r)); } }
+@media (prefers-reduced-motion: reduce) {
+  .mate-square, .mate-lost > span, .mate-won > span { animation: none; }
+  .mate-confetti { display: none; }
+  .mate-banner { animation-name: capture-fade; animation-duration: 2.6s; }
+}

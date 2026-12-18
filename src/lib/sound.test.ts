@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderCue, SOUND_STYLES, type Cue } from './sound';
 
-const CUES: Cue[] = ['lance', 'captura', 'roque', 'xeque', 'promocao', 'fim'];
+const CUES: Cue[] = ['lance', 'captura', 'roque', 'xeque', 'promocao', 'fim', 'mate'];
 
 describe('sons das peças', () => {
   it('todos têm som, não estouram e terminam em silêncio', () => {

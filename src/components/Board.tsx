@@ -4,6 +4,7 @@ import { Chess, type Square } from 'chess.js';
 import { selectFen, selectLastMove, useGame } from '../store/gameStore';
 import { useUi } from '../store/uiStore';
 import CaptureBadge from './CaptureBadge';
+import MateEffect from './MateEffect';
 import { useExercise } from '../store/exerciseStore';
 import { usePuzzles } from '../store/puzzleStore';
 
@@ -111,7 +112,7 @@ function Board({ arrows = NO_ARROWS, highlights = NO_HIGHLIGHTS, interactive = t
   }
 
   return (
-    <div className="relative aspect-square w-full touch-none select-none">
+    <div className="relative aspect-square w-full touch-none select-none [container-type:inline-size]">
       <Chessboard
         id="tabuleiro-principal"
         position={fen}
@@ -139,6 +140,7 @@ function Board({ arrows = NO_ARROWS, highlights = NO_HIGHLIGHTS, interactive = t
           return playMove({ from: src, to: dst, promotion: piece[1].toLowerCase() }) !== null;
         }}
       />
+      <MateEffect />
       <CaptureBadge />
     </div>
   );

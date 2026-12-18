@@ -1,4 +1,4 @@
-export type Cue = 'lance' | 'captura' | 'roque' | 'xeque' | 'promocao' | 'fim';
+export type Cue = 'lance' | 'captura' | 'roque' | 'xeque' | 'promocao' | 'fim' | 'mate';
 export type SoundStyle = 'madeira' | 'macio' | 'marcante';
 
 export const SOUND_STYLES: { id: SoundStyle; label: string }[] = [
@@ -57,7 +57,7 @@ function note(out: Float32Array, rate: number, at: number, freq: number, gain: n
   }
 }
 
-const LENGTH: Record<Cue, number> = { lance: 0.25, captura: 0.3, roque: 0.4, xeque: 0.55, promocao: 0.7, fim: 1.4 };
+const LENGTH: Record<Cue, number> = { lance: 0.25, captura: 0.3, roque: 0.4, xeque: 0.55, promocao: 0.7, fim: 1.4, mate: 2 };
 
 /** Gera as amostras do som (função pura, para poder testar sem áudio). */
 export function renderCue(cue: Cue, style: SoundStyle, rate: number): Float32Array<ArrayBuffer> {
@@ -79,6 +79,12 @@ export function renderCue(cue: Cue, style: SoundStyle, rate: number): Float32Arr
   }
   if (cue === 'xeque') note(out, rate, 0.05, 880, 0.2, 0.11);
   if (cue === 'promocao') [523.25, 659.25, 783.99].forEach((f, i) => note(out, rate, 0.06 + i * 0.07, f, 0.16, 0.13));
+  if (cue === 'mate') {
+    // Batida forte do lance final e, logo depois, um acorde que sobe
+    hit(out, rate, 0, w, 1, 0.85);
+    hit(out, rate, 0.05, w, 0.2, 1.1);
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => note(out, rate, 0.16 + i * 0.075, f, 0.15, 0.45));
+  }
   if (cue === 'fim') [392, 493.88, 587.33, 783.99].forEach((f, i) => note(out, rate, i * 0.09, f, 0.17, 0.32));
 
   // Reflexos curtos, como numa sala: tiram o aspecto seco de som sintético
@@ -95,7 +101,7 @@ export function renderCue(cue: Cue, style: SoundStyle, rate: number): Float32Arr
   let peak = 0;
   for (const v of out) peak = Math.max(peak, Math.abs(v));
   const fade = Math.round(0.02 * rate);
-  const level = (cue === 'fim' ? 0.5 : cue === 'captura' ? 0.85 : 0.7) / (peak || 1);
+  const level = (cue === 'fim' || cue === 'mate' ? 0.55 : cue === 'captura' ? 0.85 : 0.7) / (peak || 1);
   for (let i = 0; i < out.length; i++) out[i] *= level * Math.min(1, (out.length - 1 - i) / fade);
   return out;
 }
@@ -134,6 +140,7 @@ const PATTERN: Record<Cue, number | number[]> = {
   xeque: [25, 50, 25],
   promocao: [15, 60, 30],
   fim: [60, 60, 60],
+  mate: [80, 50, 40, 50, 160],
 };
 
 export function vibrate(cue: Cue) {
