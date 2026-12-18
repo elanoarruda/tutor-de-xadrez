@@ -53,6 +53,8 @@ export interface Prefs {
   speech: { rate: number; voiceURI: string; autoSpeak: boolean };
   /** Treino do dia: dias concluídos. */
   daily: DailyPref;
+  /** Lições do básico concluídas. */
+  basics: Record<string, { done: boolean }>;
 }
 
 interface TutorDB extends DBSchema {
@@ -174,7 +176,7 @@ export async function setPref<K extends keyof Prefs>(key: K, value: Prefs[K]): P
   await (await db()).put('prefs', value, key);
 }
 
-const BACKUP_PREFS = ['puzzleRating', 'puzzleSolved', 'endgames', 'daily'] as const;
+const BACKUP_PREFS = ['puzzleRating', 'puzzleSolved', 'endgames', 'daily', 'basics'] as const;
 
 async function readBackupPrefs(): Promise<BackupPrefs> {
   const values = await Promise.all(BACKUP_PREFS.map((k) => getPref(k)));

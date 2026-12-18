@@ -8,6 +8,7 @@ export interface BackupPrefs {
   puzzleSolved?: string[];
   endgames?: Record<string, { done: boolean; best?: number }>;
   daily?: DailyPref;
+  basics?: Record<string, { done: boolean }>;
 }
 
 export interface Backup {
@@ -67,6 +68,10 @@ function cleanPrefs(p: unknown): BackupPrefs {
     for (const [id, v] of Object.entries(p.endgames))
       if (isObj(v) && typeof v.done === 'boolean') out.endgames[id] = { done: v.done, ...(isNum(v.best) ? { best: v.best } : {}) };
   }
+  if (isObj(p.basics)) {
+    out.basics = {};
+    for (const [id, v] of Object.entries(p.basics)) if (isObj(v) && typeof v.done === 'boolean') out.basics[id] = { done: v.done };
+  }
   if (isObj(p.daily) && strings(p.daily.days)) out.daily = { days: p.daily.days.filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)) };
   return out;
 }
@@ -113,6 +118,9 @@ export function mergePrefs(local: BackupPrefs, other: BackupPrefs): BackupPrefs 
     puzzleRating: (solved(other) > solved(local) ? other.puzzleRating : local.puzzleRating) ?? other.puzzleRating,
     puzzleSolved: [...new Set([...(other.puzzleSolved ?? []), ...(local.puzzleSolved ?? [])])].slice(-1000),
     endgames,
+    basics: Object.fromEntries(
+      [...new Set([...Object.keys(other.basics ?? {}), ...Object.keys(local.basics ?? {})])].map((id) => [id, { done: !!(local.basics?.[id]?.done || other.basics?.[id]?.done) }]),
+    ),
     daily: { ...local.daily, days: [...new Set([...(local.daily?.days ?? []), ...(other.daily?.days ?? [])])].sort() },
   };
 }

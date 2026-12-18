@@ -21,6 +21,9 @@ body {
   @keyframes capture-fade { 0%, 70% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 }
 
+/* Estrelas das lições do básico */
+.lesson-star { font-size: clamp(14px, 6cqw, 40px); filter: drop-shadow(0 1px 2px rgba(0,0,0,0.35)); animation: mate-pop 0.35s ease-out both; }
+
 /* Xeque-mate: marcas nos reis, aviso e confete */
 .mate-square { background: radial-gradient(circle, rgba(220,38,38,0.75) 0%, rgba(220,38,38,0.35) 55%, transparent 80%); animation: mate-pulse 0.9s ease-out 2; }
 .mate-tag { display: flex; align-items: flex-start; justify-content: flex-end; }

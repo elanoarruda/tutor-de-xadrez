@@ -12,8 +12,62 @@ import { THEME_LESSONS } from '../coach/themes';
 import PatternsCard from './PatternsCard';
 import ReanalyzeCard from './ReanalyzeCard';
 import DailyCard from './DailyCard';
+import { chapters, BASIC_LESSONS } from '../basics/lessons';
+import { nextLesson, useBasics } from '../basics/basicsStore';
+
+/** Aba "Básico": lições do zero, das peças às primeiras táticas. */
+function BasicsTab() {
+  const progress = useBasics((s) => s.progress);
+  const close = useTraining((s) => s.close);
+  useEffect(() => {
+    void useBasics.getState().load();
+  }, []);
+  const done = BASIC_LESSONS.filter((l) => progress[l.id]?.done).length;
+  const next = nextLesson(progress);
+  const go = (id: string) => {
+    close();
+    useBasics.getState().start(id);
+  };
+  return (
+    <>
+      <p className="mb-2">
+        Do zero: como as peças andam, as regras especiais, o xeque-mate e as primeiras táticas. Lições curtas, com exercícios no tabuleiro.
+      </p>
+      <p className="mb-2 text-xs text-stone-500 dark:text-stone-400">
+        {done} de {BASIC_LESSONS.length} lições concluídas
+      </p>
+      {next && (
+        <button onClick={() => go(next)} className={`${primary} mb-3`}>
+          {done ? 'Continuar' : 'Começar'}: {BASIC_LESSONS.find((l) => l.id === next)!.title}
+        </button>
+      )}
+      {chapters().map((c) => (
+        <div key={c.chapter} className="mb-3">
+          <p className="mb-1 font-semibold">{c.chapter}</p>
+          <ul className="space-y-1">
+            {c.lessons.map((l) => (
+              <li key={l.id}>
+                <button
+                  onClick={() => go(l.id)}
+                  className="flex w-full items-center justify-between rounded-lg border border-stone-200 px-3 py-2 text-left hover:bg-stone-50 dark:border-stone-700 dark:hover:bg-stone-700/50"
+                >
+                  <span>
+                    {progress[l.id]?.done ? '✅ ' : ''}
+                    {l.title}
+                  </span>
+                  <span className="text-xs text-stone-500 dark:text-stone-400">{progress[l.id]?.done ? 'Repetir' : `${l.steps.length} passos`}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </>
+  );
+}
 
 const TABS: { id: HubTab; label: string }[] = [
+  { id: 'basico', label: '📚 Básico' },
   { id: 'erros', label: '🎯 Meus erros' },
   { id: 'puzzles', label: '🧩 Puzzles' },
   { id: 'finais', label: '♔ Finais' },
@@ -257,20 +311,21 @@ export default function TrainingHub() {
           </button>
         </div>
         <DailyCard />
-        <div role="tablist" className="mb-3 grid grid-cols-4 gap-1 rounded-lg bg-stone-100 p-1 dark:bg-stone-900">
+        <div role="tablist" className="mb-3 grid grid-cols-5 gap-1 rounded-lg bg-stone-100 p-1 dark:bg-stone-900">
           {TABS.map((t) => (
             <button
               key={t.id}
               role="tab"
               aria-selected={tab === t.id}
               onClick={() => setTab(t.id)}
-              className={`rounded-md px-1 py-1.5 text-xs font-medium sm:text-sm ${tab === t.id ? 'bg-white shadow dark:bg-stone-700' : 'text-stone-600 dark:text-stone-300'}`}
+              className={`rounded-md px-0.5 py-1.5 text-[11px] leading-tight font-medium sm:text-sm ${tab === t.id ? 'bg-white shadow dark:bg-stone-700' : 'text-stone-600 dark:text-stone-300'}`}
             >
               {t.label}
             </button>
           ))}
         </div>
         <div role="tabpanel">
+          {tab === 'basico' && <BasicsTab />}
           {tab === 'erros' && <MistakesTab />}
           {tab === 'puzzles' && <PuzzlesTab />}
           {tab === 'finais' && <EndgamesTab />}

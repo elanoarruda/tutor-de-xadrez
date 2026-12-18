@@ -24,6 +24,7 @@ import { useCollectExercises } from './coach/useCollectExercises';
 import { useExerciseGrading } from './coach/useExerciseGrading';
 import { useExercise } from './store/exerciseStore';
 import TrainingHub from './components/TrainingHub';
+import BasicLessonView from './components/BasicLessonView';
 import PositionEditor from './components/PositionEditor';
 import FreeBoardBar from './components/FreeBoardBar';
 import PuzzlePanel from './components/PuzzlePanel';
@@ -298,6 +299,7 @@ export default function App() {
       <BottomNav leaveTraining={leaveExercise} />
       <Welcome />
       <TrainingHub />
+      <BasicLessonView />
       <PositionEditor />
     </div>
   );
