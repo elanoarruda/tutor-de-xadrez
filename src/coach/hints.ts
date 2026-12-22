@@ -21,7 +21,7 @@ export interface Hint {
   clue: string;
   clueSquares: string[];
   /** Nível 3: solução. */
-  solution: { uci: string; text: string; why: string; principle: string; line: string };
+  solution: { uci: string; text: string; why: string; principle: string; line: string; pv: string[] };
 }
 
 const PRIORITY: Tactic['theme'][] = [
@@ -183,5 +183,5 @@ export function buildHint(fen: string, best: EngineLine, history: PlyRecord[] = 
     why = `Defende a ameaça do adversário (${threat.move.split(' (')[0]}). ${why}`;
     principle = 'A cada lance do adversário, pergunte primeiro: "o que ele ameaça agora?"';
   }
-  return { question, clue, clueSquares, solution: { uci, text, why, principle, line } };
+  return { question, clue, clueSquares, solution: { uci, text, why, principle, line, pv: best.pv.slice(0, sans.length) } };
 }

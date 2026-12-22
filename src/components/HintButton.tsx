@@ -2,6 +2,7 @@ import { selectFen, useGame } from '../store/gameStore';
 import { useAnalysis } from '../store/analysisStore';
 import { useAnalysisHidden } from '../store/training';
 import { useHint } from '../coach/useHint';
+import LinePreview from './LinePreview';
 
 const LABELS = ['💡 Dica', '💡 Mais uma dica', '💡 Mostrar a solução', '💡 Dica completa'];
 
@@ -18,6 +19,7 @@ export default function HintButton({ detailed = false, allowArrow = true }: { de
   const showBest = useAnalysis((s) => s.showBest);
   const setShowBest = useAnalysis((s) => s.setShowBest);
   const hidden = useAnalysisHidden();
+  const orientation = useGame((s) => s.orientation);
   const { hint, level, ready, over } = useHint();
   if (over) return null;
 
@@ -62,6 +64,7 @@ export default function HintButton({ detailed = false, allowArrow = true }: { de
                 {hint.solution.why}
               </p>
               <p className="italic">💡 Para levar para outras partidas: {hint.solution.principle}</p>
+              <LinePreview fen={fen} pv={hint.solution.pv} orientation={orientation} />
             </>
           ) : (
             <p>Calculando o melhor lance…</p>
@@ -81,6 +84,7 @@ export default function HintButton({ detailed = false, allowArrow = true }: { de
               <p className="font-semibold">✅ {hint.solution.text}</p>
               <p>{hint.solution.why}</p>
               <p className="italic">💡 Princípio: {hint.solution.principle}</p>
+              <LinePreview fen={fen} pv={hint.solution.pv} orientation={orientation} />
             </>
           )}
         </div>
