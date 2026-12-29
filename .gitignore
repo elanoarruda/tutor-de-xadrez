@@ -7,3 +7,4 @@ src/openings/openings.json
 *.tsbuildinfo
 public/licenca.txt
 public/licencas-terceiros.txt
+public/ocr

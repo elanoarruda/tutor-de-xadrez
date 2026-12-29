@@ -55,6 +55,8 @@ export interface Prefs {
   daily: DailyPref;
   /** Lições do básico concluídas. */
   basics: Record<string, { done: boolean }>;
+  /** "Ler livro": casas corrigidas pela pessoa, para reconhecer melhor o estilo dos livros dela. */
+  bookVision: import('../book/vision').Template[];
 }
 
 interface TutorDB extends DBSchema {

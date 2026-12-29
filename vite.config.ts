@@ -33,6 +33,15 @@ export default defineConfig({
         // Pré-cache de tudo, inclusive o motor (wasm ~7 MB) e a base de aberturas, para funcionar offline.
         globPatterns: ['**/*.{js,css,html,svg,png,wasm,webmanifest,txt}'],
         maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
+        // O leitor de texto (~7 MB) só é baixado quando a pessoa usa "Ler livro", e fica guardado para usar offline.
+        globIgnores: ['ocr/**'],
+        runtimeCaching: [
+          {
+            urlPattern: ({ url }) => url.pathname.startsWith('/ocr/'),
+            handler: 'CacheFirst',
+            options: { cacheName: 'ocr', expiration: { maxEntries: 10 } },
+          },
+        ],
         navigateFallback: '/index.html',
         cleanupOutdatedCaches: true,
       },

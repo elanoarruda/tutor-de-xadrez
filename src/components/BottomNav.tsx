@@ -23,6 +23,7 @@ export default function BottomNav({ leaveTraining }: { leaveTraining: () => void
     { icon: '♙', label: 'Tabuleiro livre', text: 'Mova as peças dos dois lados.', go: () => (leaveTraining(), newGame('livre')) },
     { icon: '📥', label: 'Importar partida', text: 'Do Chess.com, do Lichess ou de um PGN.', go: () => (leaveTraining(), ui.setPgnDialogOpen(true)) },
     { icon: '✏️', label: 'Montar posição', text: 'Coloque as peças onde quiser.', go: () => ui.setEditorOpen(true) },
+    { icon: '📖', label: 'Ler livro', text: 'Fotografe um diagrama e os lances de um livro.', go: () => (leaveTraining(), ui.setBookOpen(true)) },
   ];
   return (
     <>

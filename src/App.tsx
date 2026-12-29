@@ -26,6 +26,7 @@ import { useExercise } from './store/exerciseStore';
 import TrainingHub from './components/TrainingHub';
 import BasicLessonView from './components/BasicLessonView';
 import PositionEditor from './components/PositionEditor';
+import BookReaderLoader from './components/BookReaderLoader';
 import FreeBoardBar from './components/FreeBoardBar';
 import PuzzlePanel from './components/PuzzlePanel';
 import EndgamePanel from './components/EndgamePanel';
@@ -231,6 +232,16 @@ export default function App() {
           ✏️ Montar posição
         </button>
         <button
+          onClick={() => {
+            leaveExercise();
+            useUi.getState().setBookOpen(true);
+          }}
+          className="whitespace-nowrap rounded-full bg-stone-200 px-3 py-1.5 dark:bg-stone-800"
+          title="Fotografar um diagrama e os lances de um livro"
+        >
+          📖 Ler livro
+        </button>
+        <button
           onClick={() => useTraining.getState().open()}
           className={`whitespace-nowrap rounded-full px-3 py-1.5 ${exercising || puzzling || lesson ? 'bg-emerald-600 text-white' : 'bg-stone-200 dark:bg-stone-800'}`}
         >
@@ -301,6 +312,7 @@ export default function App() {
       <TrainingHub />
       <BasicLessonView />
       <PositionEditor />
+      <BookReaderLoader />
     </div>
   );
 }

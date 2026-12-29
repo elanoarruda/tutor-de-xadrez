@@ -13,16 +13,18 @@
     "postinstall": "npm run prepare_data",
     "predev": "npm run prepare_data",
     "prebuild": "npm run prepare_data",
-    "prepare_data": "node scripts/copy-stockfish.mjs && node scripts/build-openings.mjs && node scripts/build-licenses.mjs",
+    "prepare_data": "node scripts/copy-stockfish.mjs && node scripts/copy-ocr.mjs && node scripts/build-openings.mjs && node scripts/build-licenses.mjs",
     "pretest": "node scripts/build-openings.mjs"
   },
   "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
     "chess.js": "^1.4.0",
     "idb": "^8.0.3",
     "react": "^18.3.1",
     "react-chessboard": "^4.7.3",
     "react-dom": "^18.3.1",
     "stockfish": "^17.1.0",
+    "tesseract.js": "^7.0.0",
     "zustand": "^5.0.3"
   },
   "devDependencies": {

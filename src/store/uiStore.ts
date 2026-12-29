@@ -21,6 +21,9 @@ interface UiState {
   /** Editor de posição ("Montar posição"). */
   editorOpen: boolean;
   setEditorOpen: (open: boolean) => void;
+  /** "Ler livro": diagrama e lances pela câmera. */
+  bookOpen: boolean;
+  setBookOpen: (open: boolean) => void;
   savedGamesOpen: boolean;
   setSavedGamesOpen: (open: boolean) => void;
   aboutOpen: boolean;
@@ -43,6 +46,8 @@ export const useUi = create<UiState>((set) => ({
   computerDialogOpen: false,
   editorOpen: false,
   setEditorOpen: (editorOpen) => set({ editorOpen }),
+  bookOpen: false,
+  setBookOpen: (bookOpen) => set({ bookOpen }),
   savedGamesOpen: false,
   setSavedGamesOpen: (savedGamesOpen) => set({ savedGamesOpen }),
   aboutOpen: false,
