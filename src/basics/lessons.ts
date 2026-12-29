@@ -14,13 +14,35 @@ export type Step =
   /** Capture todas as peças do adversário, que ficam paradas. */
   | { kind: 'capturar'; text: string; fen: string }
   /** Encontre o lance. `wrong`: explicação para um lance errado específico (UCI). */
-  | { kind: 'lance'; text: string; fen: string; accept: Accept; ok: string; hint: string; wrong?: Record<string, string> };
+  | { kind: 'lance'; text: string; fen: string; accept: Accept; ok: string; hint: string; wrong?: Record<string, string> }
+  /** Sequência: o aluno joga e o adversário responde sozinho, lance a lance. */
+  | { kind: 'sequencia'; text: string; fen: string; line: SeqMove[]; ok: string };
+
+/** Um lance do aluno numa sequência, com a explicação e a resposta do adversário. */
+export interface SeqMove {
+  /** Lance esperado (UCI). */
+  you: string;
+  /** Outros lances que também valem (a resposta do adversário continua a mesma). */
+  also?: string[];
+  /** Explicação depois do lance do aluno. */
+  say: string;
+  /** Dica se o aluno errar. */
+  hint: string;
+  /** Explicação para um lance errado específico (UCI). */
+  wrong?: Record<string, string>;
+  /** Resposta do adversário (UCI). */
+  reply?: string;
+  /** Comentário depois da resposta do adversário. */
+  then?: string;
+}
 
 export interface BasicLesson {
   id: string;
   chapter: string;
   title: string;
   steps: Step[];
+  /** Lado do aluno (o tabuleiro fica virado para ele). Padrão: brancas. */
+  side?: 'w' | 'b';
 }
 
 const EMPTY = '8/8/8/8/8/8/8/8';
@@ -423,9 +445,9 @@ export const BASIC_LESSONS: BasicLesson[] = [
 ];
 
 /** Lições na ordem, agrupadas por capítulo. */
-export function chapters(): { chapter: string; lessons: BasicLesson[] }[] {
+export function chapters(list: BasicLesson[] = BASIC_LESSONS): { chapter: string; lessons: BasicLesson[] }[] {
   const out: { chapter: string; lessons: BasicLesson[] }[] = [];
-  for (const l of BASIC_LESSONS) {
+  for (const l of list) {
     const last = out.at(-1);
     if (last?.chapter === l.chapter) last.lessons.push(l);
     else out.push({ chapter: l.chapter, lessons: [l] });

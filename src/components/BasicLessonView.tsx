@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Chessboard } from 'react-chessboard';
 import type { Square } from 'chess.js';
-import { BASIC_LESSONS, type Step } from '../basics/lessons';
+import { BASIC_LESSONS, type BasicLesson, type Step } from '../basics/lessons';
+import { TRAP_LESSONS } from '../basics/traps';
 import { useBasics } from '../basics/basicsStore';
 import { accepted, enemySquares, keepTurn, lessonChess, minMoves, tryMove } from '../basics/play';
 import { useSettings } from '../store/settings';
@@ -21,6 +22,8 @@ function feedback(cue: Cue) {
   if (vibration) vibrate(cue);
 }
 
+const REPLY_MS = 650;
+
 /** Posição de cada casa sobre o tabuleiro (brancas embaixo). */
 const place = (sq: string) => ({
   left: `${(sq.charCodeAt(0) - 97) * 12.5}%`,
@@ -30,7 +33,7 @@ const place = (sq: string) => ({
 });
 
 /** Um passo da lição: explicação ou tarefa no tabuleiro. */
-function StepBoard({ step, onDone }: { step: Step; onDone: () => void }) {
+function StepBoard({ step, onDone, orientation }: { step: Step; onDone: () => void; orientation: 'white' | 'black' }) {
   const [fen, setFen] = useState(step.fen);
   const [left, setLeft] = useState<string[]>(() => (step.kind === 'estrelas' ? step.stars : step.kind === 'capturar' ? enemySquares(step.fen) : []));
   const [count, setCount] = useState(0);
@@ -39,13 +42,21 @@ function StepBoard({ step, onDone }: { step: Step; onDone: () => void }) {
   const [errors, setErrors] = useState(0);
   const [last, setLast] = useState<[string, string] | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
+  // Sequência: lance atual, posição antes dele (para tentar de novo), adversário pensando e comentários
+  const [si, setSi] = useState(0);
+  const [before, setBefore] = useState(step.fen);
+  const [waiting, setWaiting] = useState(false);
+  const [note, setNote] = useState('');
+  const [then, setThen] = useState('');
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(timer.current), []);
   const best = useMemo(
     () => (step.kind === 'estrelas' ? minMoves(step.fen, step.stars) : step.kind === 'capturar' ? minMoves(step.fen, enemySquares(step.fen)) : null),
     [step],
   );
   const color = step.fen.split(' ')[1];
   const task = step.kind !== 'texto';
-  const playing = task && status === 'jogando';
+  const playing = task && status === 'jogando' && !waiting;
 
   const shown = step.kind === 'texto' ? step.show : selected;
   const targets = useMemo(() => {
@@ -82,6 +93,48 @@ function StepBoard({ step, onDone }: { step: Step; onDone: () => void }) {
       }
       return true;
     }
+    if (step.kind === 'sequencia') {
+      const item = step.line[si];
+      const uci = from + to;
+      setFen(chess.fen());
+      if (uci === item.you || item.also?.includes(uci)) {
+        feedback(chess.isCheckmate() ? 'mate' : chess.inCheck() ? 'xeque' : move.captured ? 'captura' : 'lance');
+        setErrors(0);
+        setNote(item.say);
+        setThen('');
+        const lastItem = si + 1 >= step.line.length;
+        const finish = () => {
+          setStatus('certo');
+          setMsg(step.ok);
+        };
+        if (item.reply) {
+          const reply = item.reply;
+          setWaiting(true);
+          timer.current = setTimeout(() => {
+            const r = tryMove(chess.fen(), reply.slice(0, 2), reply.slice(2, 4));
+            setWaiting(false);
+            if (!r) return;
+            setFen(r.chess.fen());
+            setBefore(r.chess.fen());
+            setLast([reply.slice(0, 2), reply.slice(2, 4)]);
+            feedback(r.chess.inCheck() ? 'xeque' : r.move.captured ? 'captura' : 'lance');
+            setThen(item.then ?? '');
+            if (lastItem) finish();
+            else setSi(si + 1);
+          }, REPLY_MS);
+        } else if (lastItem) finish();
+        else {
+          setBefore(chess.fen());
+          setSi(si + 1);
+        }
+        return true;
+      }
+      feedback('lance');
+      setStatus('errado');
+      setErrors((e) => e + 1);
+      setMsg(item.wrong?.[uci] ?? 'Não é esse lance. Tente de novo.');
+      return true;
+    }
     if (step.kind !== 'lance') return false;
     setFen(chess.fen());
     if (accepted(step.accept, move, chess)) {
@@ -102,6 +155,13 @@ function StepBoard({ step, onDone }: { step: Step; onDone: () => void }) {
   }
 
   function retry() {
+    if (step.kind === 'sequencia') {
+      // Desfaz só o lance errado
+      setFen(before);
+      setStatus('jogando');
+      setMsg('');
+      return;
+    }
     setFen(step.fen);
     setLast(null);
     setStatus('jogando');
@@ -121,10 +181,9 @@ function StepBoard({ step, onDone }: { step: Step; onDone: () => void }) {
     setSelected(p && p.color === color && sq !== selected ? sq : null);
   }
 
+  const answer = step.kind === 'lance' && Array.isArray(step.accept) ? step.accept[0] : step.kind === 'sequencia' ? step.line[si]?.you : undefined;
   const hintArrow: [Square, Square, string][] =
-    step.kind === 'lance' && status === 'errado' && errors >= 2 && Array.isArray(step.accept)
-      ? [[step.accept[0].slice(0, 2) as Square, step.accept[0].slice(2, 4) as Square, 'rgba(22,163,74,0.85)']]
-      : [];
+    status === 'errado' && errors >= 2 && answer ? [[answer.slice(0, 2) as Square, answer.slice(2, 4) as Square, 'rgba(22,163,74,0.85)']] : [];
   const arrows: [Square, Square, string?][] =
     step.kind === 'texto' ? (step.arrows ?? []).map(([a, b]) => [a as Square, b as Square, 'rgba(234,88,12,0.85)']) : hintArrow;
 
@@ -135,6 +194,7 @@ function StepBoard({ step, onDone }: { step: Step; onDone: () => void }) {
         <Chessboard
           id="tabuleiro-licao"
           position={fen}
+          boardOrientation={orientation}
           onPieceDrop={(a, b) => move(a, b)}
           onSquareClick={onSquareClick}
           onPieceDragBegin={() => setSelected(null)}
@@ -168,11 +228,24 @@ function StepBoard({ step, onDone }: { step: Step; onDone: () => void }) {
             {count} {count === 1 ? 'lance' : 'lances'}
           </p>
         )}
+        {step.kind === 'sequencia' && (
+          <>
+            {status !== 'certo' && (
+              <p className="text-sm text-stone-500 dark:text-stone-400">
+                Lance {Math.min(si + 1, step.line.length)} de {step.line.length}
+                {waiting && ' · o adversário está pensando…'}
+              </p>
+            )}
+            {note && <p className="rounded-lg bg-emerald-50 p-3 text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-100">✓ {note}</p>}
+            {then && <p className="rounded-lg bg-stone-100 p-3 dark:bg-stone-900">↪ {then}</p>}
+          </>
+        )}
         {status === 'certo' && <p className="rounded-lg bg-emerald-50 p-3 font-medium text-emerald-900 dark:bg-emerald-950/50 dark:text-emerald-100">✅ {msg}</p>}
         {status === 'errado' && (
           <div className="rounded-lg bg-orange-50 p-3 dark:bg-orange-950/40">
             <p className="font-medium">✗ {msg}</p>
             {step.kind === 'lance' && <p className="mt-1 text-sm">💡 {errors >= 2 && Array.isArray(step.accept) ? 'Siga a seta verde.' : step.hint}</p>}
+            {step.kind === 'sequencia' && <p className="mt-1 text-sm">💡 {errors >= 2 ? 'Siga a seta verde.' : step.line[si].hint}</p>}
           </div>
         )}
         <div className="flex flex-wrap gap-2">
@@ -201,12 +274,13 @@ function StepBoard({ step, onDone }: { step: Step; onDone: () => void }) {
 export default function BasicLessonView() {
   const open = useBasics((s) => s.open);
   const [index, setIndex] = useState(0);
-  const lessonIndex = BASIC_LESSONS.findIndex((l) => l.id === open);
-  const lesson = BASIC_LESSONS[lessonIndex];
+  const list: BasicLesson[] = TRAP_LESSONS.some((l) => l.id === open) ? TRAP_LESSONS : BASIC_LESSONS;
+  const lessonIndex = list.findIndex((l) => l.id === open);
+  const lesson = list[lessonIndex];
   useEffect(() => setIndex(0), [open]);
   if (!lesson) return null;
   const finished = index >= lesson.steps.length;
-  const next = BASIC_LESSONS[lessonIndex + 1];
+  const next = list[lessonIndex + 1];
   const { close, complete, start } = useBasics.getState();
 
   return (
@@ -218,7 +292,7 @@ export default function BasicLessonView() {
           </button>
           <div className="min-w-0 flex-1">
             <p className="text-xs text-stone-500 dark:text-stone-400">
-              📚 {lesson.chapter} · lição {lessonIndex + 1} de {BASIC_LESSONS.length}
+              {list === TRAP_LESSONS ? '⚡' : '📚'} {lesson.chapter} · lição {lessonIndex + 1} de {list.length}
             </p>
             <h2 className="truncate text-lg font-bold">{lesson.title}</h2>
           </div>
@@ -248,6 +322,7 @@ export default function BasicLessonView() {
           <StepBoard
             key={`${lesson.id}:${index}`}
             step={lesson.steps[index]}
+            orientation={lesson.side === 'b' ? 'black' : 'white'}
             onDone={() => {
               if (index + 1 >= lesson.steps.length) {
                 complete(lesson.id);

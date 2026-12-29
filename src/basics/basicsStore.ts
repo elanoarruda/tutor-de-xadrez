@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { getPref, setPref } from '../store/persistence';
-import { BASIC_LESSONS } from './lessons';
+import { BASIC_LESSONS, type BasicLesson } from './lessons';
 
 /** Progresso das lições do básico e a lição aberta. */
 interface BasicsState {
@@ -32,6 +32,6 @@ export const useBasics = create<BasicsState>((set, get) => ({
 }));
 
 /** Próxima lição não concluída (ou null se terminou todas). */
-export function nextLesson(progress: Record<string, { done: boolean }>): string | null {
-  return BASIC_LESSONS.find((l) => !progress[l.id]?.done)?.id ?? null;
+export function nextLesson(progress: Record<string, { done: boolean }>, list: BasicLesson[] = BASIC_LESSONS): string | null {
+  return list.find((l) => !progress[l.id]?.done)?.id ?? null;
 }

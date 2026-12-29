@@ -12,36 +12,35 @@ import { THEME_LESSONS } from '../coach/themes';
 import PatternsCard from './PatternsCard';
 import ReanalyzeCard from './ReanalyzeCard';
 import DailyCard from './DailyCard';
-import { chapters, BASIC_LESSONS } from '../basics/lessons';
+import { chapters, BASIC_LESSONS, type BasicLesson } from '../basics/lessons';
+import { TRAP_LESSONS } from '../basics/traps';
 import { nextLesson, useBasics } from '../basics/basicsStore';
 
-/** Aba "Básico": lições do zero, das peças às primeiras táticas. */
-function BasicsTab() {
+/** Lista de lições (aba "Básico" e aba "Armadilhas"). */
+function LessonsTab({ list, intro }: { list: BasicLesson[]; intro: string }) {
   const progress = useBasics((s) => s.progress);
   const close = useTraining((s) => s.close);
   useEffect(() => {
     void useBasics.getState().load();
   }, []);
-  const done = BASIC_LESSONS.filter((l) => progress[l.id]?.done).length;
-  const next = nextLesson(progress);
+  const done = list.filter((l) => progress[l.id]?.done).length;
+  const next = nextLesson(progress, list);
   const go = (id: string) => {
     close();
     useBasics.getState().start(id);
   };
   return (
     <>
-      <p className="mb-2">
-        Do zero: como as peças andam, as regras especiais, o xeque-mate e as primeiras táticas. Lições curtas, com exercícios no tabuleiro.
-      </p>
+      <p className="mb-2">{intro}</p>
       <p className="mb-2 text-xs text-stone-500 dark:text-stone-400">
-        {done} de {BASIC_LESSONS.length} lições concluídas
+        {done} de {list.length} lições concluídas
       </p>
       {next && (
         <button onClick={() => go(next)} className={`${primary} mb-3`}>
-          {done ? 'Continuar' : 'Começar'}: {BASIC_LESSONS.find((l) => l.id === next)!.title}
+          {done ? 'Continuar' : 'Começar'}: {list.find((l) => l.id === next)!.title}
         </button>
       )}
-      {chapters().map((c) => (
+      {chapters(list).map((c) => (
         <div key={c.chapter} className="mb-3">
           <p className="mb-1 font-semibold">{c.chapter}</p>
           <ul className="space-y-1">
@@ -68,6 +67,7 @@ function BasicsTab() {
 
 const TABS: { id: HubTab; label: string }[] = [
   { id: 'basico', label: '📚 Básico' },
+  { id: 'armadilhas', label: '⚡ Armadilhas' },
   { id: 'erros', label: '🎯 Meus erros' },
   { id: 'puzzles', label: '🧩 Puzzles' },
   { id: 'finais', label: '♔ Finais' },
@@ -311,7 +311,7 @@ export default function TrainingHub() {
           </button>
         </div>
         <DailyCard />
-        <div role="tablist" className="mb-3 grid grid-cols-5 gap-1 rounded-lg bg-stone-100 p-1 dark:bg-stone-900">
+        <div role="tablist" className="mb-3 grid grid-cols-3 gap-1 rounded-lg bg-stone-100 p-1 dark:bg-stone-900">
           {TABS.map((t) => (
             <button
               key={t.id}
@@ -325,7 +325,18 @@ export default function TrainingHub() {
           ))}
         </div>
         <div role="tabpanel">
-          {tab === 'basico' && <BasicsTab />}
+          {tab === 'basico' && (
+            <LessonsTab
+              list={BASIC_LESSONS}
+              intro="Do zero: como as peças andam, as regras especiais, o xeque-mate e as primeiras táticas. Lições curtas, com exercícios no tabuleiro."
+            />
+          )}
+          {tab === 'armadilhas' && (
+            <LessonsTab
+              list={TRAP_LESSONS}
+              intro="Golpes rápidos de abertura: mates em poucos lances, jeitos de ganhar peças logo no começo e, principalmente, como não cair neles. Você joga e o adversário responde."
+            />
+          )}
           {tab === 'erros' && <MistakesTab />}
           {tab === 'puzzles' && <PuzzlesTab />}
           {tab === 'finais' && <EndgamesTab />}
